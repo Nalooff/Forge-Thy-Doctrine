@@ -46,29 +46,29 @@ func _initialize() -> void:
 
 	# ---- chunks are deterministic and bounded
 	var d0 := MapDefs.get_def("outer_rim_asteroid_sea")
-	var k0 := Vector3i(40, -3, 12)
+	var k0 := Vector4i(0, 40, -3, 12)
 	var a := MapStreamer.chunk_objects(d0, k0)
 	var b := MapStreamer.chunk_objects(d0, k0)
 	var same := a.size() == b.size()
 	for i in range(mini(a.size(), 50)):
 		same = same and (a[i]["pos"] as Vector3).is_equal_approx(b[i]["pos"]) and (a[i]["scale"] as Vector3).is_equal_approx(b[i]["scale"])
 	check(a.size() > 50 and same, "the same chunk always has the same %d objects" % a.size())
-	check(MapStreamer.chunk_objects(d0, Vector3i(41, -3, 12)).size() > 0 and (MapStreamer.chunk_objects(d0, Vector3i(41, -3, 12))[0]["pos"] as Vector3) != (a[0]["pos"] as Vector3), "neighbouring chunks differ")
+	check(MapStreamer.chunk_objects(d0, Vector4i(0, 41, -3, 12)).size() > 0 and (MapStreamer.chunk_objects(d0, Vector4i(0, 41, -3, 12))[0]["pos"] as Vector3) != (a[0]["pos"] as Vector3), "neighbouring chunks differ")
 	var worst := 0
 	var empty_far := true
 	for d in maps:
-		for key in [Vector3i(0, 0, 0), Vector3i(3, 1, -4), Vector3i(-20, 0, 7)]:
+		for key in [Vector4i(0, 0, 0, 0), Vector4i(0, 3, 1, -4), Vector4i(1, -20, 0, 7)]:
 			worst = maxi(worst, MapStreamer.chunk_objects(d, key).size())
 	check(worst <= MapStreamer.MAX_PER_CELL, "no chunk of any map exceeds %d objects (worst %d)" % [MapStreamer.MAX_PER_CELL, worst])
 	var lat := MapDefs.get_def("labyrinth")
-	check(MapStreamer.chunk_objects(lat, Vector3i(0, 0, 0)).size() > 100 and MapStreamer.chunk_objects(lat, Vector3i(0, 5, 0)).is_empty(), "the Labyrinth lattice exists in its slab and nowhere else")
+	check(MapStreamer.chunk_objects(lat, Vector4i(0, 0, 0, 0)).size() > 100 and MapStreamer.chunk_objects(lat, Vector4i(0, 0, 5, 0)).is_empty(), "the Labyrinth lattice exists in its slab and nowhere else")
 	var clear_ok := true
 	for d in maps:
 		var sp: Array = d["spawn"]
 		var sd := MapDefs.spawn_dist(d)
 		for off in [0.0, sd, -sd]:
-			var key := Vector3i(floori(sp[0] / MapStreamer.CELL), floori(sp[1] / MapStreamer.CELL), floori((sp[2] + off) / MapStreamer.CELL))
-			var origin := Vec3D.make(key.x * MapStreamer.CELL, key.y * MapStreamer.CELL, key.z * MapStreamer.CELL)
+			var key := Vector4i(0, floori(sp[0] / MapStreamer.CELL0), floori(sp[1] / MapStreamer.CELL0), floori((sp[2] + off) / MapStreamer.CELL0))
+			var origin := Vec3D.make(key.y * MapStreamer.CELL0, key.z * MapStreamer.CELL0, key.w * MapStreamer.CELL0)
 			for o in MapStreamer.chunk_objects(d, key):
 				var p := origin.plus(o["pos"])
 				if Vector3(p.x - sp[0], p.y - sp[1], p.z - (sp[2] + off)).length() < 480.0:
@@ -79,7 +79,7 @@ func _initialize() -> void:
 	for dx in range(-3, 4):
 		for dy in range(-3, 4):
 			for dz in range(-3, 4):
-				total += MapStreamer.chunk_objects(MapDefs.get_def("outer_rim_asteroid_sea"), Vector3i(dx, dy, dz)).size()
+				total += MapStreamer.chunk_objects(MapDefs.get_def("outer_rim_asteroid_sea"), Vector4i(0, dx, dy, dz)).size()
 	var ms := (Time.get_ticks_usec() - t0) / 1000.0
 	check(ms < 3000.0, "generating all 343 chunks of the densest map (%d objects) takes %.0f ms" % [total, ms])
 
@@ -135,13 +135,15 @@ func _initialize() -> void:
 	var ar2 := _arena("outer_rim_asteroid_sea")
 	await _frames(5)
 	var st: MapStreamer = ar2.streamer
+	st.update(ar2.ws.to_abs(ar2.rig.cam.global_position), ar2.ws.abs_of(ar2.player), 3, 100000)   # let the queue finish
 	var c0 := st.chunk_count()
-	check(c0 >= 100 and c0 <= 130, "%d chunks loaded around the player at the start (%d objects)" % [c0, st.object_count()])
+	check(c0 >= 150 and c0 <= 900, "%d chunks in rings of detail around the camera at the start (%d objects)" % [c0, st.object_count()])
 	check(st.collider_count() >= 1 and st.collider_count() < c0, "only the nearest chunks have physics (%d of %d)" % [st.collider_count(), c0])
 	var home: Vec3D = ar2.ws.abs_of(ar2.player)
-	st.update(home.plus(Vector3(60000.0, 0, 0)), 100000)
-	check(st.chunk_count() >= 100 and st.chunk_count() <= 130, "after a 60 km jump the old chunks are dropped and the new ones loaded (%d)" % st.chunk_count())
-	st.update(home, 100000)
+	var far_pos := home.plus(Vector3(900000.0, 0, 0))
+	st.update(far_pos, far_pos, 3, 100000)
+	check(st.chunk_count() >= 150 and st.chunk_count() <= 900, "after a 900 km jump the old chunks are dropped and the new ones loaded (%d)" % st.chunk_count())
+	st.update(home, home, 3, 100000)
 	await process_frame
 	var shapes_ok := true
 	for ch in st.chunks.values():

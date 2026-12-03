@@ -65,6 +65,11 @@ var _firing := false
 # the flames instead of one node per module, so a moving ship costs a few nodes, not thousands.
 const BATCH_MIN := 24
 var _batch := false
+var lod_far := false               # far from the camera and not hit lately: detail simulation sleeps
+var _hit_ms := -100000
+var _beacon: MeshInstance3D
+var _grid_ready := false
+var _mmis: Array = []
 var _bt_body: Array = []
 var _bt_barrel: Array = []
 var _bt_flame: Array = []
@@ -213,8 +218,8 @@ func setup(blueprint: Dictionary, p_team: int) -> void:
 	for i in _th_n:
 		_th_acc.append(0.0)
 	_build_batches()
-	_build_grid()
 	_rebuild_groups()
+	_build_lod()
 
 
 func _make_module(m: Dictionary) -> void:
@@ -353,6 +358,7 @@ func _make_mm(mesh: Mesh, n: int, mat: Material) -> MultiMesh:
 	mmi.multimesh = mm
 	mmi.material_override = mat
 	add_child(mmi)
+	_mmis.append(mmi)
 	return mm
 
 
@@ -456,7 +462,51 @@ func can_move() -> bool:
 	return alive and (float(caps[0]) + float(caps[1]) + float(caps[2]) + float(caps[3]) + float(caps[4]) + float(caps[5])) > 0.0 and power_supply > 0.0
 
 
+## A hit wakes the detail simulation of a far ship for a few seconds.
+func recently_hit() -> bool:
+	return Time.get_ticks_msec() - _hit_ms < 8000
+
+
+## Level of detail by distance to the camera, done by the renderer (visibility ranges with a dithered fade):
+## flames and guns vanish first, then the module bodies, then the hull, and a far ship is a glowing beacon.
+func _build_lod() -> void:
+	var L := maxf(float(stats["longest"]), 4.0)
+	for mmi in _mmis:
+		var m := mmi as MultiMeshInstance3D
+		var end := L * (14.0 if m.multimesh == _mm_flame or m.multimesh == _mm_barrel else 60.0)
+		m.visibility_range_end = end
+		m.visibility_range_end_margin = end * 0.15
+		m.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	if hull_mi != null:
+		hull_mi.visibility_range_end = L * 900.0
+		hull_mi.visibility_range_end_margin = L * 120.0
+		hull_mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	var sh := Shader.new()
+	sh.code = "shader_type spatial;\nrender_mode unshaded, blend_add, depth_draw_never, cull_disabled;\nuniform float size = 10.0;\nuniform float px = 0.006;\nuniform vec4 col : source_color = vec4(1.0);\nvarying vec2 uv;\nvoid vertex() {\n\tfloat d = length((MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz);\n\tfloat s = max(size, d * px);\n\tMODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);\n\tVERTEX *= s;\n\tuv = UV * 2.0 - 1.0;\n}\nvoid fragment() {\n\tfloat a = clamp(1.0 - length(uv), 0.0, 1.0);\n\tALBEDO = col.rgb * (0.4 + a);\n\tALPHA = a * a;\n}\n"
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	mat.set_shader_parameter("size", L * 0.6)
+	mat.set_shader_parameter("col", (TEAM_COLORS[team % TEAM_COLORS.size()] as Color).lightened(0.3))
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE
+	_beacon = MeshInstance3D.new()
+	_beacon.mesh = q
+	_beacon.material_override = mat
+	_beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_beacon.extra_cull_margin = L * 10.0
+	_beacon.visibility_range_begin = L * 40.0
+	_beacon.visibility_range_begin_margin = L * 10.0
+	_beacon.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	add_child(_beacon)
+
+
 # ------------------------------------------------------------------ spatial index (big ships)
+func _ensure_grid() -> void:
+	if not _grid_ready:
+		_grid_ready = true
+		_build_grid()
+
+
 func _build_grid() -> void:
 	_grid.clear()
 	if mods.size() <= EXACT_MAX:
@@ -497,6 +547,9 @@ func _collect(c: Vector3i, out: Array, seen: Dictionary) -> void:
 
 ## Modules whose cells the segment (ship space) passes through. All modules on a small ship.
 func modules_along(a: Vector3, b: Vector3) -> Array:
+	if mods.size() <= EXACT_MAX:
+		return mods
+	_ensure_grid()
 	if _grid.is_empty():
 		return mods
 	var out: Array = []
@@ -528,6 +581,9 @@ func modules_along(a: Vector3, b: Vector3) -> Array:
 
 ## Modules within `r` of a point (ship space), by cell. All modules on a small ship.
 func modules_near(p: Vector3, r: float) -> Array:
+	if mods.size() <= EXACT_MAX:
+		return mods
+	_ensure_grid()
 	if _grid.is_empty():
 		return mods
 	var out: Array = []
@@ -957,6 +1013,9 @@ func _thermal_step(dt: float) -> void:
 			_refresh_heat_summary()
 		return
 	# big ship: each frame refreshes one slice of the modules, with the time that slice has been waiting
+	if lod_far and not recently_hit():
+		hull_temp = maxf(0.0, hull_temp - _hull_rad * hull_temp / _hull_cap * dt)   # far from the camera and untouched: only the hull cools
+		return
 	for i in range(_th_n):
 		_th_acc[i] = float(_th_acc[i]) + dt
 	var n := mods.size()
@@ -1250,7 +1309,7 @@ func _update_visuals() -> void:
 		var th: float = m["throttle"]
 		var l := 0.01 + th * minf((m["size"] as Vector3).z * 1.6, 6.0) if m["alive"] else 0.01
 		(m["flame"] as Node3D).scale = Vector3(1.0, l, 1.0)
-	if _batch and alive:
+	if _batch and alive and not lod_far:
 		for d in 6:
 			var q := int(float(_used[d]) * power_frac * 20.0)
 			if q != int(_fl_q[d]):
@@ -1265,6 +1324,8 @@ func apply_hit(attacker: Ship, wpos: Vector3, dir_w: Vector3, damage: float, pen
 	if wreck:
 		Fx.burst(get_parent(), wpos, 1.0, Color(1, 0.6, 0.2), 0.2)
 		return
+	_hit_ms = Time.get_ticks_msec()
+	lod_far = false
 	var lp := to_local(wpos)
 	var ld := (global_transform.basis.inverse() * dir_w).normalized()
 	var armor := 0.0 if bare else float(stats["armor"])

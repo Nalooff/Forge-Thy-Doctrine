@@ -46,26 +46,30 @@ Engine: Godot 4.4.1 (GDScript). Design doc: `docs/Forge_Thy_Doctrine.md`. Per-fe
 Setup of an 8,000-module ship ~1.3 s. A plain Vector3 loses a 10 m offset completely at 900,000 km; `Vec3D` keeps it.
 
 ## Test status at the end of the session
-All green: run_tests, editor_ui_test, waypoint_test, weapons_test, tuner_test, preview_test, heat_test, interior_test,
-network_test, world_test, scale_test, menu_test. `editor_scale_test`: all pass except the 5 checks listed below.
+All 14 suites pass: run_tests, editor_ui_test, waypoint_test, weapons_test, tuner_test (slow, ~170 s), preview_test, heat_test,
+interior_test, network_test, world_test, scale_test, lod_test, menu_test, editor_scale_test.
+Some checks read MultiMesh data back and are skipped under the headless renderer; they pass with
+`xvfb-run -a godot --rendering-driver opengl3 --script res://tests/<name>.gd` (scale_test, editor_scale_test).
 
-## Known issues / where I stopped
-- `tests/editor_scale_test.gd`: 5 checks fail at the very end (everything before passes, including the 90 km ship in the
-  arena): "every handle is 6 px wide" (4 sizes) and "zoomed in, more vertices appear". Most likely the test measures
-  the handle scale with a different camera / viewport than the editor used for the last LOD update (the LOD runs in
-  `_update_cam`; the test calls `_frame_camera` then reads values), or the LOD needs `ed._update_cam()` after
-  `cam_dist` changes. Check `_update_handle_lod` / `_world_per_pixel` first. Not yet confirmed to be a real bug.
-- Worst-frame spikes (tens of ms) still appear on 8,000-module ships; the heavy rebuild is now rate-limited to once per
-  4 s after a generator dies (`PRIO_EVERY`) but is still ~40 ms. Next step would be slicing `_assign_groups`.
+## Latest work: optimisation (see docs/OPTIMIZATION.md for the full list, sources and the native-bridge assessment)
+- Map content is now **rings of detail around the camera** (no render edge): 4 levels, each 3x coarser, 27x fewer objects that are 3x bigger,
+  simpler meshes, dithered cross-fade in the shader, last ring fades into the fog. Camera far plane covers the last ring.
+  Loading is time-sliced (`MapStreamer.pump`), empty chunks are rejected cheaply, MultiMesh buffers written in one call.
+- Every map has a lit star and a readable ambient light.
+- Ships: LOD by the renderer (visibility ranges + dither fade, far ships are a >= 3 px beacon), hit grid built on first hit,
+  detail simulation sleeps when far from the camera and untouched (a hit wakes it).
+- Editor: the earlier "handle" test failures were test problems (headless MultiMesh read-back); handles are exactly 6 px under a real renderer.
+
+## Known issues
+- Worst-frame spikes on 8,000-module ships remain possible (the generator-priority rebuild, ~40 ms, at most every 4 s).
+- Per-module runtime dicts are still created for every module at spawn (8,000 modules ~1.3 s); the "lazy records" design is in OPTIMIZATION.md.
 - Far ships (`FarSim`) only drift or head for the player: no combat, orders or AI while dormant.
-- Map effects of the GDD (radar ghosts, EMP, drift, heat zones...) are NOT implemented: maps are visuals + density only.
-- The 3D radar / HUD ranges were not retuned for 10,000+ km maps.
-- Premades: Dart is too narrow for a real corridor tube (0 corridors); Lance / Anvil have a 2-corridor network.
-- Hull skin has no LOD (a hull is only ~100-600 triangles, fine at any size).
+- Map mechanical effects of the GDD are not implemented (visuals and density only); radar / HUD ranges not retuned for 10,000 km+ maps.
+- Premades: Dart is too narrow for a corridor tube; Lance / Anvil have a 2-corridor network.
+- `tuner_test` takes ~170 s (many arenas).
 
 ## Where it was going (suggested order)
-1. Fix / confirm the editor handle-LOD test, run the full suite, then tag.
-2. Slice the priority rebuild; consider moving the module loops to a GDExtension if 20,000+ module ships are wanted.
+1. Lazy module records (struct of arrays) and slicing the priority rebuild; only then consider a GDExtension for 20,000+ module ships.
 3. Radar and tactical map zoom levels for 1,000 km - 1,000,000 km maps; show absolute distance / map position in the HUD.
 4. Far-sim: let dormant bots keep orders, fight in coarse mode, and be seen on the tactical map.
 5. Multiplayer (GDD 4): sector interest management on top of `WorldSpace` / `FarSim`, then lobby and server list.

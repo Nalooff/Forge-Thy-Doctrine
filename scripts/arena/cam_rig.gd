@@ -97,7 +97,7 @@ func _ship_len() -> float:
 ## and without being clipped (far plane at least 40 km, near plane a thousandth of the distance to the ship).
 func _fit_planes() -> void:
 	var d := map_dist if (map_mode and not first_person) else dist
-	var want_far := clampf(maxf(40000.0, d * 6.0 + _ship_len() * 3.0), 40000.0, 5.0e7)
+	var want_far := clampf(maxf(MapStreamer.view_far(), d * 6.0 + _ship_len() * 3.0), 40000.0, 5.0e7)
 	var want_near := clampf(d * 0.0015, 0.1, 3000.0)
 	if first_person:
 		want_near = 0.1

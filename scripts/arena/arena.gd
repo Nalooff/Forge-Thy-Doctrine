@@ -140,7 +140,7 @@ func _init_map_content() -> void:
 	add_child(backdrop)
 	backdrop.setup(ws, map_def, rig.cam)
 	var focus := ws.abs_of(player) if player != null else ws.to_abs(Vector3.ZERO)
-	streamer.update(focus, 100000)
+	streamer.update(ws.to_abs(rig.cam.global_position), focus, 1, 40)   # the nearest chunks at once; the rest streams in
 	backdrop.update()
 	_update_sun()
 
@@ -148,6 +148,22 @@ func _init_map_content() -> void:
 func _update_sun() -> void:
 	if backdrop != null and sun != null and backdrop.sun_dir.length() > 0.5:
 		sun.global_transform = Transform3D(Basis.looking_at(-backdrop.sun_dir, Vector3.UP), Vector3.ZERO)
+
+
+## Ships far from the camera (and not hit lately) skip their detail simulation; the renderer thins their visuals by itself.
+func _update_ship_lod() -> void:
+	var cp := rig.cam.global_position
+	for n in get_tree().get_nodes_in_group("ships"):
+		var sh := n as Ship
+		if sh == null or sh == player or sh.dormant:
+			continue
+		sh.lod_far = cp.distance_to(sh.global_position) > maxf(float(sh.stats["longest"]) * 60.0, 3000.0) and not sh.recently_hit()
+
+
+## Rings of map detail around the camera: always three (up to 135 km, fading into the fog), a fourth when zoomed out.
+func _detail_levels() -> int:
+	var d := rig.cam.global_position.distance_to(player.global_position) if player != null else 0.0
+	return MapStreamer.LEVELS if (d > 8000.0 or rig.map_mode) else MapStreamer.LEVELS - 1
 
 
 ## Floating origin, streaming of the map, far ships, edge of the map. Called every physics frame.
@@ -159,7 +175,8 @@ func _map_tick(delta: float) -> void:
 	_map_t += delta
 	if _map_t >= 0.25:
 		_map_t = 0.0
-		streamer.update(ws.abs_of(player), 2)
+		_update_ship_lod()
+		streamer.update(ws.to_abs(rig.cam.global_position), ws.abs_of(player), _detail_levels(), 0)
 		_update_sun()
 	_far_t += delta
 	if _far_t >= 0.5:
@@ -1054,6 +1071,8 @@ func _process(_delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	_t += delta
 	_map_tick(delta)
+	if streamer != null:
+		streamer.pump(3.0)
 	for b in bots:
 		if not b.ship.dormant:
 			b.update(delta)

@@ -77,7 +77,7 @@ func setup(p_ws: WorldSpace, p_def: Dictionary, p_cam: Camera3D) -> void:
 			ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(ring)
 		var p: Array = b["pos"]
-		items.append({"mi": mi, "ring": ring, "abs": Vec3D.make(p[0], p[1], p[2]), "radius": float(b["radius"]), "kind": kind})
+		items.append({"lit": float(b.get("power", 1.0)) > 0.0, "mi": mi, "ring": ring, "abs": Vec3D.make(p[0], p[1], p[2]), "radius": float(b["radius"]), "kind": kind})
 
 
 ## Place every body for the current camera position. Returns the direction from the camera to the main star (or zero).
@@ -116,7 +116,7 @@ func update() -> void:
 	# the main star (the biggest in the sky) lights the scene
 	var best := -1.0
 	for it in items:
-		if it["kind"] != "star":
+		if it["kind"] != "star" or not bool(it.get("lit", true)):
 			continue
 		var v2: Vector3 = (it["abs"] as Vec3D).minus(cam_abs)
 		var ang: float = float(it["radius"]) / maxf(v2.length(), 1.0)

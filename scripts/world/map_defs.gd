@@ -32,6 +32,22 @@ static func B(kind: String, pos: Array, radius: float, col: Color, extra := {}) 
 static func _m(id: String, nm: String, size: float, desc: String, fields: Array, bodies: Array, sky := {}, spawn := [0.0, 0.0, 0.0]) -> Dictionary:
 	var s := {"tint": Color(0.004, 0.005, 0.011), "fog": 0.0, "fog_color": Color(0.1, 0.1, 0.14), "sun_color": Color(1.0, 0.96, 0.9), "sun_energy": 1.6, "ambient": Color(0.25, 0.28, 0.38)}
 	s.merge(sky, true)
+	# every map has a sun and is bright enough to fly in (a map can be moody, never unreadable)
+	var seed_v: int = hash(id) & 0x7fffffff
+	var has_sun := false
+	for b in bodies:
+		if String(b["kind"]) == "star" and float(b.get("power", 1.0)) > 0.0:
+			has_sun = true
+	if not has_sun:
+		var az := deg_to_rad(float(seed_v % 360))
+		var el := deg_to_rad(20.0 + float((seed_v / 360) % 30))
+		var dist := clampf(size * 0.8, 6.0e7, 6.0e8)
+		var dir := Vector3(cos(az) * cos(el), sin(el), sin(az) * cos(el))
+		bodies = bodies.duplicate()
+		bodies.append(B("star", [dir.x * dist, dir.y * dist, dir.z * dist], dist * 0.012, s["sun_color"], {"power": 1.5}))
+	s["sun_energy"] = maxf(float(s["sun_energy"]), 0.9)
+	var amb: Color = s["ambient"]
+	s["ambient"] = Color(maxf(amb.r, 0.14), maxf(amb.g, 0.15), maxf(amb.b, 0.2))
 	return {"id": id, "name": nm, "size": size, "desc": desc, "fields": fields, "bodies": bodies, "sky": s, "spawn": spawn, "seed": hash(id) & 0x7fffffff}
 
 
@@ -74,6 +90,40 @@ static func size_label(d: Dictionary) -> String:
 			out += ","
 		out += txt[i]
 	return out + " km"
+
+
+## Can a field have anything inside the cube [origin, origin + size]? Conservative (never says no wrongly), cheap:
+## most chunks are empty and are rejected here without sampling the mask.
+static func mask_overlaps(mask: Dictionary, origin: Vec3D, size: float) -> bool:
+	var h := size * 0.5
+	var diag := size * 0.866
+	var cx := origin.x + h
+	var cy := origin.y + h
+	var cz := origin.z + h
+	match String(mask["type"]):
+		"slab":
+			return absf(cy - float(mask.get("y", 0.0))) - h <= float(mask["half"])
+		"sphere":
+			var c: Array = mask["c"]
+			return Vector3(cx - c[0], cy - c[1], cz - c[2]).length() - diag <= float(mask["r"])
+		"shell":
+			var c2: Array = mask["c"]
+			var d := Vector3(cx - c2[0], cy - c2[1], cz - c2[2])
+			var hemi := float(mask.get("hemi", 0.0))
+			if hemi != 0.0 and d.y * hemi < -diag:
+				return false
+			return absf(d.length() - float(mask["r"])) - diag <= float(mask["t"])
+		"torus":
+			var c3: Array = mask["c"]
+			var n: Array = mask.get("n", [0.0, 1.0, 0.0])
+			var nv := Vector3(n[0], n[1], n[2]).normalized()
+			var d3 := Vector3(cx - c3[0], cy - c3[1], cz - c3[2])
+			var hh := d3.dot(nv)
+			var q := Vector2((d3 - nv * hh).length() - float(mask["R"]), hh).length()
+			return q - diag <= float(mask["r"])
+		"ribbon":
+			return absf(cx) - h <= float(mask["amp"]) + float(mask["width"]) and absf(cy - float(mask.get("y", 0.0))) - h <= float(mask["width"])
+	return true
 
 
 ## Density of a field (0..1) at an absolute position.
