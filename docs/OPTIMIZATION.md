@@ -21,10 +21,17 @@ What was researched, what is implemented, what is not (yet). Numbers come from `
 | **Rings of detail, no render edge** | `MapStreamer` (4 levels: 5/15/45/135 km chunks, 27x fewer objects that are 3x bigger per level) | far field has the same rock volume; `tests/lod_test.gd` checks volume, coverage, overlap |
 | Dithered fade in the shader (opaque, no sorting) | `MapStreamer.FADE_SHADER` | rings cross-fade into each other and the last one into the fog |
 | Simpler meshes per level (10x5 -> 6x3 -> 5x2 -> 4x2 sphere) | `MapStreamer.setup` | far geometry ~16 triangles |
-| Coarser lattice at distance (Labyrinth) | `chunk_objects`, lattice branch | no weird edge when zoomed out |
+| Coarser lattice at distance (scaffold lattice) | `chunk_objects`, lattice branch | no weird edge when zoomed out |
 | Fast rejection of empty chunks | `MapDefs.mask_overlaps` | most chunks of a ring/shell/slab map cost nothing |
 | Mask-guided sampling (not rejection sampling) | `chunk_objects` | thin rings stay dense at every level |
 | Time-sliced loading queue | `MapStreamer.pump` (3 ms / frame) | no hitch when the camera moves or zooms |
+| **Chunks generated on worker threads** (`WorkerThreadPool`, 6 in flight) | `MapStreamer._job`, `pump` | the main thread only builds a MultiMesh from a finished buffer |
+| **Chunks as packed MultiMesh buffers, no Dictionary per object** | `MapStreamer.chunk_buffers`, `ForgeMapGen.gen_chunk` | same data layout in GDScript and C++ |
+| **Native chunk generation** (GDExtension `forge_native`) | `native/src/forge_native.cpp` | ~0.03 ms per chunk instead of ~3 ms (~100x), same objects float for float |
+| **Native visibility query** | `ForgeMapGen.wanted_level` | 4 levels in ~0.2 ms instead of ~2.6 ms |
+| **Native module grid + segment hits** (alive flags kept natively) | `ForgeGrid`, `Ship._segment_hits` | grid walk, box tests and sort in one call |
+| **Native nearest-generator priority** | `ForgeUtil.nearest_dist`, `Ship._assign_groups` | exact, replaces the 40 ms rebuild loop |
+| Collision bodies a couple per update, nearest first | `MapStreamer.MAX_BODIES_PER_UPDATE` | no spike when a ring of chunks gets physics |
 | MultiMesh buffers written in one call | `_load_chunk` | much faster than per-instance setters |
 | Physics only around the ship | `COLLIDE_R` | visual rings have no colliders |
 | Camera planes follow distance and the last ring | `cam_rig._fit_planes` | no clipping, depth precision kept |
@@ -51,10 +58,11 @@ Measured: 3,000-module ship 338 ms -> ~2.4 ms per physics frame; 8,000 modules ~
 4. **Sector interest management** for 80 players (send only what is in range; each client runs its own floating origin).
 5. **Slice `_assign_groups`** (the 40 ms priority rebuild after a generator dies on an 8,000-module ship).
 
-## Native bridge (GDExtension) - assessed, deliberately not added
-- The toolchain exists in the sandbox (g++, make; scons / godot-cpp are on PyPI / GitHub) and godot-rust (gdext) is on crates.io, so a bridge is possible.
-- After the changes above the hot loops are no longer the bottleneck (ship frame ~2 ms; a chunk 1-8 ms, loaded 3 ms / frame). A native build must be compiled per platform (Windows / Linux / macOS) and shipped with the game, and **chunk generation must be bit-identical on every client** (same RNG, same float order), so it should only be added behind a GDScript fallback and a determinism test.
-- Best candidates if profiling says so: `MapStreamer.chunk_objects` (dense maps), `Interior.route` (A* on 30k cells), and the per-module sim loops for 50,000+ module ships. Interface to keep: PackedFloat32Array in, PackedFloat32Array out, no Dictionaries across the boundary.
+## Native bridge (GDExtension `forge_native`) - implemented, modelled on the Colossus core
+What was taken from Colossus (`D:\Godot\colossus\native`): data in / data out as packed arrays, immutable data so queries can run on worker threads, a hash grid over module boxes with the alive flags kept natively, deterministic maths (`-ffp-contract=off`, `/fp:strict`), a build profile with only the classes needed, a GDScript fallback for everything, and CI builds.
+- Classes: `ForgeMapGen` (chunks, visibility), `ForgeGrid` (module grid, segment hits), `ForgeUtil` (nearest distances). Wrapper with fallback: `scripts/world/accel.gd`. Build and install: `native/README.md`.
+- **Chunk generation is the same algorithm in both languages**: the random numbers are integer-only (xorshift32 + hash, `MapStreamer.ChunkRng` / `struct Rng` in C++), and the float steps copy the GDScript Vector3 maths. A parity test (`tests/world_test.gd`, when the library is loaded) compares the buffers float for float; 9,964 chunks of the four playgrounds matched when it was written.
+- Not native yet (candidates, in order): `Interior.route` (A* on 30k cells, editor only), the per-module sim loops for 50,000+ module ships, the physics bodies of near chunks (PhysicsServer3D instead of nodes), RenderingServer instances instead of chunk nodes.
 
 ## Sources
 - Godot docs, Visibility ranges (HLOD): https://docs.godotengine.org/en/stable/tutorials/3d/visibility_ranges.html

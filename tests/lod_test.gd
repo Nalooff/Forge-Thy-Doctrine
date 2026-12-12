@@ -18,8 +18,10 @@ func _rock_volume(objs: Array) -> float:
 
 
 func _initialize() -> void:
-	# ---- every level of a chunk is deterministic and bounded
-	var d := MapDefs.get_def("outer_rim_asteroid_sea")
+	# ---- every level of a chunk is deterministic and bounded (a plain rock field, uniform everywhere: the playgrounds' zones are
+	# smaller than the sample cells of the coarse levels)
+	var d := MapDefs.get_def("playground_100").duplicate(true)
+	d["fields"] = [MapDefs.F("rock", 2.0, 12.0, 80.0, Color(0.3, 0.3, 0.3))]
 	for level in MapStreamer.LEVELS:
 		var key := Vector4i(level, 3, -1, 2)
 		var a := MapStreamer.chunk_objects(d, key)
@@ -80,17 +82,23 @@ func _initialize() -> void:
 	var m_far: Mesh = st._meshes["rock|3"]
 	var m_near: Mesh = st._meshes["rock|0"]
 	check((m_far as SphereMesh).radial_segments < (m_near as SphereMesh).radial_segments, "far rocks use simpler meshes (%d vs %d segments)" % [(m_far as SphereMesh).radial_segments, (m_near as SphereMesh).radial_segments])
-	# the labyrinth: coarse levels have a coarser lattice
-	var lab := MapDefs.get_def("labyrinth")
-	var l0 := MapStreamer.chunk_objects(lab, Vector4i(0, 0, 0, 0))
-	var l1 := MapStreamer.chunk_objects(lab, Vector4i(1, 0, 0, 0))
+	# the scaffold lattice: coarse levels have a coarser lattice
+	var lab := MapDefs.get_def("playground_100")
+	var l0: Array = []
+	for o in MapStreamer.chunk_objects(lab, Vector4i(0, 1, 0, -3)):
+		if String(o["kind"]) == "lattice":
+			l0.append(o)
+	var l1: Array = []
+	for o in MapStreamer.chunk_objects(lab, Vector4i(1, 0, 0, -1)):
+		if String(o["kind"]) == "lattice":
+			l1.append(o)
 	var th0 := 0.0
 	for o in l0:
 		th0 = maxf(th0, minf((o["scale"] as Vector3).x, (o["scale"] as Vector3).y))
 	var th1 := 0.0
 	for o in l1:
 		th1 = maxf(th1, minf((o["scale"] as Vector3).x, (o["scale"] as Vector3).y))
-	check(l1.size() > 20 and th1 > th0 * 2.0, "Labyrinth: the lattice of ring 1 has %.0fx thicker beams on a %.0fx coarser grid" % [th1 / maxf(th0, 1.0), MapStreamer.growth(1)])
+	check(l0.size() > 50 and l1.size() > 20 and th1 > th0 * 2.0, "Lattice: the lattice of ring 1 has %.0fx thicker beams on a %.0fx coarser grid (%d and %d beams)" % [th1 / maxf(th0, 1.0), MapStreamer.growth(1), l0.size(), l1.size()])
 	var slow := 0.0
 	var slow_name := ""
 	for dd in MapDefs.all():
@@ -137,7 +145,35 @@ func _initialize() -> void:
 			ext = m
 			break
 	sh.modules_along(ext["pos"], (ext["pos"] as Vector3) + Vector3(0, 3, 0))
-	check(sh._grid_ready and not sh._grid.is_empty(), "...it is built the first time something is hit")
+	check(sh._grid_ready and (not sh._grid.is_empty() or sh._ngrid != null), "...it is built the first time something is hit (%s)" % ("native grid" if sh._ngrid != null else "GDScript grid"))
+	var gens: Array = []
+	for g in sh._by_type.get("generator", []):
+		gens.append(g["pos"])
+	var pr_ok := true
+	for i in range(0, sh.mods.size(), 17):
+		var mp: Vector3 = sh.mods[i]["pos"]
+		var nearest := INF
+		for g in gens:
+			nearest = minf(nearest, mp.distance_to(g))
+		pr_ok = pr_ok and absf(nearest - float(sh.mods[i]["prio"])) < 1e-3 * maxf(1.0, nearest)
+	check(pr_ok or gens.is_empty(), "module power priority = distance to the nearest generator (%s)" % Accel.status())
+	if sh._ngrid != null:
+		var p0: Vector3 = (ext["pos"] as Vector3) - Vector3(0, 5, 0)
+		var p1: Vector3 = (ext["pos"] as Vector3) + Vector3(0, 30, 0)
+		var hn := sh._segment_hits(p0, p1)
+		var keep_grid: Object = sh._ngrid
+		sh._ngrid = null
+		var hg := sh._segment_hits(p0, p1)   # GDScript path: the dictionary grid was never built, so it tests every module
+		sh._ngrid = keep_grid
+		var hit_ok := hn.size() == hg.size() and hn.size() > 0
+		if hit_ok:
+			var dn := {}
+			for h in hn:
+				dn[int(h["m"]["id"])] = float(h["d"])
+			for h in hg:
+				var mid := int(h["m"]["id"])
+				hit_ok = hit_ok and dn.has(mid) and absf(float(dn[mid]) - float(h["d"])) < 1e-2
+		check(hit_ok, "native segment hits = GDScript ones (%d modules crossed by the test ray)" % hn.size())
 	sh.lod_far = true
 	sh._used = [0.0, 0.0, 0.5, 0.0, 0.0, 0.0]
 	for i in 30:

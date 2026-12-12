@@ -2,6 +2,8 @@ class_name CamRig
 extends Node3D
 ## Commander camera (free orbit, GDD 4.1) and first-person view from the Commander Post.
 
+signal map_mode_changed(on: bool)
+
 var cam: Camera3D
 var ship: Ship
 var first_person := false
@@ -41,6 +43,7 @@ func set_map_mode(on: bool) -> void:
 		if ship != null and is_instance_valid(ship):
 			map_focus = ship.global_position
 			map_dist = maxf(map_dist, float(ship.stats["longest"]) * 8.0)
+	map_mode_changed.emit(on)
 
 
 func shake(amount: float) -> void:
@@ -66,7 +69,7 @@ func unhandled(event: InputEvent) -> void:
 			if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 				map_dist = maxf(map_dist * 0.88, 60.0)
 			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-				map_dist = minf(map_dist * 1.14, maxf(30000.0, _ship_len() * 40.0))
+				map_dist = minf(map_dist * 1.14, maxf(2500.0, _ship_len() * 40.0))
 		return
 	if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		yaw -= event.relative.x * 0.005
@@ -75,7 +78,7 @@ func unhandled(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			dist = maxf(dist * 0.9, 4.0)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			dist = minf(dist * 1.1, maxf(60000.0, _ship_len() * 12.0))
+			dist = minf(dist * 1.1, maxf(120.0, _ship_len() * 12.0))   # the zoom-out limit follows the ship: a fighter does not need a 60 km view
 
 
 func cp_view() -> Dictionary:

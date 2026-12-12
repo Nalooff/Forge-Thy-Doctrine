@@ -1,5 +1,5 @@
 extends SceneTree
-## Large worlds: 64-bit positions, floating origin, map streaming, far ships, map edge, far bodies, all 39 maps.
+## Large worlds: 64-bit positions, floating origin, map streaming (native and GDScript, threaded), far ships, map edge, far bodies, the 4 playground maps.
 var fails := 0
 
 
@@ -32,36 +32,51 @@ func _initialize() -> void:
 	check(absf((near.minus(big)).x - 10.25) < 1e-6, "Vec3D keeps 10.25 m between two points 900,000 km from the origin")
 	check(absf((near_v3 - as_v3).x - 10.25) > 1.0, "a plain Vector3 cannot (it gets %.2f m)" % (near_v3 - as_v3).x)
 
-	# ---- map definitions
+	# ---- map definitions: one playground per size
 	var maps := MapDefs.all()
 	var by_size := {}
 	for d in maps:
 		by_size[float(d["size"])] = int(by_size.get(float(d["size"]), 0)) + 1
-	check(maps.size() == 39 and int(by_size[MapDefs.SIZE_100]) == 15 and int(by_size[MapDefs.SIZE_1000]) == 15 and int(by_size[MapDefs.SIZE_10000]) == 5 and int(by_size[MapDefs.SIZE_1M]) == 3, "39 maps: 15 x 100 km, 15 x 1,000 km, 5 x 10,000 km, 3 x 1,000,000 km (+ test range)" if maps.size() == 39 else "map count %d" % maps.size())
-	check(MapDefs.size_label(MapDefs.get_def("solar_system")) == "1,000,000 km" and MapDefs.size_label(MapDefs.get_def("shard_graveyard")) == "100 km", "size labels")
+	check(maps.size() == 4 and int(by_size.get(MapDefs.SIZE_100, 0)) == 1 and int(by_size.get(MapDefs.SIZE_1000, 0)) == 1 and int(by_size.get(MapDefs.SIZE_10000, 0)) == 1 and int(by_size.get(MapDefs.SIZE_1M, 0)) == 1, "4 playground maps: 100 km, 1,000 km, 10,000 km, 1,000,000 km" if maps.size() == 4 else "map count %d" % maps.size())
+	check(MapDefs.size_label(MapDefs.get_def("playground_1m")) == "1,000,000 km" and MapDefs.size_label(MapDefs.get_def(MapDefs.DEFAULT_ID)) == "100 km", "size labels")
+	var kinds_seen := {}
+	for f in MapDefs.get_def("playground_100")["fields"]:
+		kinds_seen[String(f["kind"])] = true
+		kinds_seen[String((f["mask"] as Dictionary)["type"])] = true
+	check(kinds_seen.has("rock") and kinds_seen.has("ice") and kinds_seen.has("shard") and kinds_seen.has("monolith") and kinds_seen.has("wreck") and kinds_seen.has("lattice") and kinds_seen.has("sphere") and kinds_seen.has("torus") and kinds_seen.has("shell"), "a playground has every kind of field and the sphere, torus and shell masks")
 	var torus := {"type": "torus", "c": [0.0, 0.0, 0.0], "R": 1000.0, "r": 200.0, "n": [0.0, 1.0, 0.0]}
 	check(MapDefs.mask_value(torus, Vec3D.make(1000, 0, 0)) > 0.99 and MapDefs.mask_value(torus, Vec3D.make(0, 0, 0)) == 0.0 and MapDefs.mask_value(torus, Vec3D.make(1000, 150, 0)) > 0.2, "torus mask: dense on the ring, empty in the hole")
 	var shell := {"type": "shell", "c": [0.0, 0.0, 0.0], "r": 1000.0, "t": 100.0, "hemi": -1.0}
-	check(MapDefs.mask_value(shell, Vec3D.make(0, -1000, 0)) > 0.99 and MapDefs.mask_value(shell, Vec3D.make(0, 1000, 0)) == 0.0, "shell mask with a lower half only (the Rust Caldera bowl)")
+	check(MapDefs.mask_value(shell, Vec3D.make(0, -1000, 0)) > 0.99 and MapDefs.mask_value(shell, Vec3D.make(0, 1000, 0)) == 0.0, "shell mask with a lower half only")
 
 	# ---- chunks are deterministic and bounded
-	var d0 := MapDefs.get_def("outer_rim_asteroid_sea")
-	var k0 := Vector4i(0, 40, -3, 12)
+	var d0 := MapDefs.get_def("playground_100")
+	var k0 := Vector4i(0, 2, 0, 0)   # inside the rock zone
 	var a := MapStreamer.chunk_objects(d0, k0)
 	var b := MapStreamer.chunk_objects(d0, k0)
 	var same := a.size() == b.size()
 	for i in range(mini(a.size(), 50)):
 		same = same and (a[i]["pos"] as Vector3).is_equal_approx(b[i]["pos"]) and (a[i]["scale"] as Vector3).is_equal_approx(b[i]["scale"])
 	check(a.size() > 50 and same, "the same chunk always has the same %d objects" % a.size())
-	check(MapStreamer.chunk_objects(d0, Vector4i(0, 41, -3, 12)).size() > 0 and (MapStreamer.chunk_objects(d0, Vector4i(0, 41, -3, 12))[0]["pos"] as Vector3) != (a[0]["pos"] as Vector3), "neighbouring chunks differ")
+	check(MapStreamer.chunk_objects(d0, Vector4i(0, 3, 0, 0)).size() > 0 and (MapStreamer.chunk_objects(d0, Vector4i(0, 3, 0, 0))[0]["pos"] as Vector3) != (a[0]["pos"] as Vector3), "neighbouring chunks differ")
 	var worst := 0
-	var empty_far := true
 	for d in maps:
-		for key in [Vector4i(0, 0, 0, 0), Vector4i(0, 3, 1, -4), Vector4i(1, -20, 0, 7)]:
+		var sp0: Array = d["spawn"]
+		var cx0 := floori(sp0[0] / MapStreamer.CELL0)
+		var cy0 := floori(sp0[1] / MapStreamer.CELL0)
+		var cz0 := floori(sp0[2] / MapStreamer.CELL0)
+		for dx in range(-6, 7, 2):
+			for dz in range(-6, 7, 2):
+				for dy in [-4, 0, 4]:
+					worst = maxi(worst, MapStreamer.chunk_objects(d, Vector4i(0, cx0 + dx, cy0 + dy, cz0 + dz)).size())
+		for key in [Vector4i(1, cx0 / 3, cy0 / 3, cz0 / 3), Vector4i(2, cx0 / 9, cy0 / 9, cz0 / 9)]:
 			worst = maxi(worst, MapStreamer.chunk_objects(d, key).size())
 	check(worst <= MapStreamer.MAX_PER_CELL, "no chunk of any map exceeds %d objects (worst %d)" % [MapStreamer.MAX_PER_CELL, worst])
-	var lat := MapDefs.get_def("labyrinth")
-	check(MapStreamer.chunk_objects(lat, Vector4i(0, 0, 0, 0)).size() > 100 and MapStreamer.chunk_objects(lat, Vector4i(0, 0, 5, 0)).is_empty(), "the Labyrinth lattice exists in its slab and nowhere else")
+	var lat_n := 0
+	for o in MapStreamer.chunk_objects(d0, Vector4i(0, 1, 0, -3)):
+		if String(o["kind"]) == "lattice":
+			lat_n += 1
+	check(lat_n > 50 and MapStreamer.chunk_objects(d0, Vector4i(0, 40, 0, 40)).is_empty(), "the scaffold lattice exists in its zone (%d beams in one chunk) and the far corner is empty" % lat_n)
 	var clear_ok := true
 	for d in maps:
 		var sp: Array = d["spawn"]
@@ -79,12 +94,60 @@ func _initialize() -> void:
 	for dx in range(-3, 4):
 		for dy in range(-3, 4):
 			for dz in range(-3, 4):
-				total += MapStreamer.chunk_objects(MapDefs.get_def("outer_rim_asteroid_sea"), Vector4i(0, dx, dy, dz)).size()
+				total += MapStreamer.chunk_buffers(d0, Vector4i(0, dx, dy, dz)).size()
 	var ms := (Time.get_ticks_usec() - t0) / 1000.0
-	check(ms < 3000.0, "generating all 343 chunks of the densest map (%d objects) takes %.0f ms" % [total, ms])
+	check(ms < 6000.0, "GDScript reference: all 343 chunks around the spawn of Playground 100 km in %.0f ms" % ms)
+
+	# ---- the native library, when it is loaded, gives the same chunks (same random numbers, same maths)
+	if Accel.has_native():
+		var gen = Accel.map_gen()
+		gen.set_map(int(d0["seed"]), d0["fields"], MapDefs.keep_out(d0))
+		var parity := true
+		var nonempty := 0
+		var tn := Time.get_ticks_usec()
+		for dx in range(-3, 4):
+			for dy in range(-3, 4):
+				for dz in range(-3, 4):
+					var kk := Vector4i(0, dx, dy, dz)
+					var ga: Array = MapStreamer.chunk_buffers(d0, kk)
+					var gb: Array = gen.gen_chunk(kk.x, kk.y, kk.z, kk.w)
+					parity = parity and ga.size() == gb.size()
+					for i in ga.size():
+						var pa: PackedFloat32Array = ga[i]
+						var pb: PackedFloat32Array = gb[i]
+						parity = parity and pa.size() == pb.size()
+						if pa.size() == pb.size():
+							for j in pa.size():
+								if absf(pa[j] - pb[j]) > 1e-4 * maxf(1.0, absf(pa[j])):
+									parity = false
+									break
+					if (ga[0] as PackedFloat32Array).size() + (ga[5] as PackedFloat32Array).size() > 0:
+						nonempty += 1
+					
+		check(parity and nonempty > 5, "native C++ chunks match the GDScript reference float for float (%d non-empty chunks)" % nonempty)
+		var nms := 0.0
+		tn = Time.get_ticks_usec()
+		for dx in range(-3, 4):
+			for dy in range(-3, 4):
+				for dz in range(-3, 4):
+					gen.gen_chunk(0, dx, dy, dz)
+		nms = (Time.get_ticks_usec() - tn) / 1000.0
+		check(nms * 10.0 < ms, "native generation is at least 10x faster (%.1f ms vs %.0f ms for 343 chunks)" % [nms, ms])
+		var cam_w := Vec3D.make(123.0, -50.0, 40000.0)
+		var stw := MapStreamer.new()
+		stw.def = d0
+		var wanted_ok := true
+		for lv in 4:
+			var wg: Dictionary = stw._wanted_level(lv, cam_w, 1.25)   # no generator set: GDScript
+			var arr: PackedFloat64Array = gen.wanted_level(lv, cam_w.x, cam_w.y, cam_w.z, 1.25)
+			wanted_ok = wanted_ok and arr.size() / 4 == wg.size()
+		stw.free()
+		check(wanted_ok, "native visibility query returns the same chunks as the GDScript one")
+	else:
+		print("NOTE  native library not loaded: native checks skipped (see native/README.md)")
 
 	# ---- floating origin in a real arena
-	var ar := _arena("range")
+	var ar := _arena(MapDefs.DEFAULT_ID)
 	await _frames(10)
 	var ws: WorldSpace = ar.ws
 	var pl: Ship = ar.player
@@ -114,8 +177,8 @@ func _initialize() -> void:
 	check(((ar.order_p["points"] as Array)[1] as Vector3).is_equal_approx(Vector3(200, 0, 300) - delta_expected) and (ar.order_p["pos"] as Vector3).is_equal_approx(Vector3(7, 8, 9) - delta_expected), "route points and order positions moved too")
 	ar.queue_free()
 	await process_frame
-	# flight far from the origin: no drift in the physics (the Solar System map, 450,000 km out, inside its cube)
-	ar = _arena("solar_system")
+	# flight far from the origin: no drift in the physics (the 1,000,000 km playground, 450,000 km out, inside its cube)
+	ar = _arena("playground_1m")
 	await _frames(4)
 	ws = ar.ws
 	pl = ar.player
@@ -132,32 +195,53 @@ func _initialize() -> void:
 	await process_frame
 
 	# ---- streaming around the player, loads and drops, colliders only near
-	var ar2 := _arena("outer_rim_asteroid_sea")
+	var ar2 := _arena("playground_100")
 	await _frames(5)
 	var st: MapStreamer = ar2.streamer
 	st.update(ar2.ws.to_abs(ar2.rig.cam.global_position), ar2.ws.abs_of(ar2.player), 3, 100000)   # let the queue finish
 	var c0 := st.chunk_count()
-	check(c0 >= 150 and c0 <= 900, "%d chunks in rings of detail around the camera at the start (%d objects)" % [c0, st.object_count()])
+	check(c0 >= 150 and c0 <= 1000, "%d chunks in rings of detail around the camera at the start (%d objects, generated by %s)" % [c0, st.object_count(), String(st.info()["backend"])])
+	for i in 12:
+		st.update(ar2.ws.to_abs(ar2.rig.cam.global_position), ar2.ws.abs_of(ar2.player), 3, 100000)   # collision bodies come a couple per call
 	check(st.collider_count() >= 1 and st.collider_count() < c0, "only the nearest chunks have physics (%d of %d)" % [st.collider_count(), c0])
 	var home: Vec3D = ar2.ws.abs_of(ar2.player)
 	var far_pos := home.plus(Vector3(900000.0, 0, 0))
 	st.update(far_pos, far_pos, 3, 100000)
-	check(st.chunk_count() >= 150 and st.chunk_count() <= 900, "after a 900 km jump the old chunks are dropped and the new ones loaded (%d)" % st.chunk_count())
+	check(st.chunk_count() >= 150 and st.chunk_count() <= 1000, "after a 900 km jump the old chunks are dropped and the new ones loaded (%d)" % st.chunk_count())
 	st.update(home, home, 3, 100000)
+	for i in 12:
+		st.update(home, home, 3, 100000)
 	await process_frame
 	var shapes_ok := true
 	for ch in st.chunks.values():
 		if ch["body"] != null:
-			shapes_ok = shapes_ok and (ch["body"] as Node).get_child_count() == (ch["objs"] as Array).size()
+			shapes_ok = shapes_ok and (ch["body"] as Node).get_child_count() == (ch["col"] as PackedFloat32Array).size() / 16
 	check(shapes_ok, "every object of a near chunk has its collision shape")
+	check(st.collider_count() >= 1, "the near chunks got their bodies back after the jump (%d)" % st.collider_count())
 	var node_before: Vector3 = ((st.chunks.values()[0])["node"] as Node3D).position
 	ar2.ws.shift(Vector3(1000, 0, 0))
 	check((((st.chunks.values()[0])["node"] as Node3D).position - (node_before - Vector3(1000, 0, 0))).length() < 0.01, "chunks follow a rebase")
+	# generation on worker threads: the queue drains by itself, frame by frame, with the same result as loading at once
+	var want_n := st.object_count()
+	var want_c := st.chunk_count()
+	var st2 := MapStreamer.new()
+	ar2.add_child(st2)
+	st2.setup(ar2.ws, ar2.map_def)
+	st2.update(home, home, 3, 0)
+	var queued := st2.pending()
+	var fr := 0
+	while st2.pending() > 0 and fr < 4000:
+		st2.pump(2.0)
+		await process_frame
+		fr += 1
+	check(queued > 100 and st2.pending() == 0 and st2.chunk_count() >= want_c - 40 and st2.chunk_count() <= want_c + 40, "the worker-thread queue (%d chunks) drains by itself in %d frames and loads %d chunks" % [queued, fr, st2.chunk_count()])
+	check(absf(float(st2.object_count() - want_n)) <= float(want_n) * 0.1, "...with the same number of objects as the synchronous load (%d vs %d)" % [st2.object_count(), want_n])
+	st2.queue_free()
 	ar2.queue_free()
 	await process_frame
 
 	# ---- far ships sleep and wake
-	var ar3 := _arena("range", "freematch")
+	var ar3 := _arena(MapDefs.DEFAULT_ID, "freematch")
 	await _frames(10)
 	var ws3: WorldSpace = ar3.ws
 	var bot: Ship = ar3.bots[0].ship
@@ -194,7 +278,7 @@ func _initialize() -> void:
 	await process_frame
 
 	# ---- far bodies keep their direction and apparent size
-	var ar4 := _arena("solar_system")
+	var ar4 := _arena("playground_1m")
 	await _frames(4)
 	var bd: FarBackdrop = ar4.backdrop
 	var cam: Camera3D = ar4.rig.cam

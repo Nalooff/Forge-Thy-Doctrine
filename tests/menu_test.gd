@@ -22,7 +22,7 @@ func _initialize() -> void:
 		var texts: Array = []
 		for i in found.item_count:
 			texts.append(found.get_item_text(i))
-		check(texts.any(func(t): return String(t).contains("Solar System") and String(t).contains("1,000,000 km")) and texts.any(func(t): return String(t).contains("Shard Graveyard") and String(t).contains("100 km")), "maps show their size (e.g. Solar System 1,000,000 km)")
+		check(texts.any(func(t): return String(t).contains("Playground") and String(t).contains("1,000,000 km")) and texts.any(func(t): return String(t).contains("Playground") and String(t).contains("100 km")), "maps show their size (e.g. Playground 1,000,000 km)")
 	var g: Node = get_root().get_node("Game")
 	menu._sandbox_cfg(false)
 	await process_frame

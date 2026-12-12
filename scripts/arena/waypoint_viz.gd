@@ -137,7 +137,8 @@ func _process(_delta: float) -> void:
 	plane_y = sp.y
 	im.surface_begin(Mesh.PRIMITIVE_LINES)
 	if map:
-		ring_step = nice(float(arena.rig.map_dist) * 0.14)
+		ring_step = nice(float(arena.rig.map_dist) * 0.14)   # also sizes the HUD's own-ship arrow
+	if map and bool(arena.tactical.filters["grid"]):
 		ring_count = 8
 		var c0 := Vector3(sp.x, plane_y, sp.z)
 		for i in range(1, ring_count + 1):

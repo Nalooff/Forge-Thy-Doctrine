@@ -37,6 +37,9 @@ var map_def: Dictionary = {}
 var streamer: MapStreamer
 var backdrop: FarBackdrop
 var sun: DirectionalLight3D
+var env: Environment
+const TacticalView = preload("res://scripts/arena/tactical_view.gd")
+var tactical: Node3D
 var _map_t := 0.0
 var _far_t := 0.0
 var _edge_msg_t := 0.0
@@ -49,14 +52,22 @@ func _ready() -> void:
 	ruleset = String(s.get("ruleset", "tdm"))
 	kill_limit = int(s.get("kill_limit", 30 if ruleset == "dm" else 10))
 	_tutorial = bool(s.get("tutorial", false))
-	map_def = MapDefs.get_def(String(s.get("map", "range")))
+	map_def = MapDefs.get_def(String(s.get("map", MapDefs.DEFAULT_ID)))
 	ws = WorldSpace.new()
 	ws.root = self
 	add_child(ws)
+	# the game starts at the map's spawn point: on the big playgrounds that is far from the absolute origin
+	var spawn_abs: Array = map_def["spawn"]
+	ws.origin = Vec3D.make(spawn_abs[0], spawn_abs[1], spawn_abs[2])
 	ws.shifted.connect(_on_world_shifted)
 	_build_world()
 	rig = CamRig.new()
 	add_child(rig)
+	tactical = TacticalView.new()
+	tactical.arena = self
+	add_child(tactical)
+	rig.map_mode_changed.connect(tactical.set_active)
+	ws.shifted.connect(tactical.on_world_shifted)
 	viz = WaypointViz.new()
 	viz.arena = self
 	add_child(viz)
@@ -80,7 +91,7 @@ func _ready() -> void:
 
 # ------------------------------------------------------------------ world
 func _build_world() -> void:
-	var env := Environment.new()
+	env = Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sm := ShaderMaterial.new()
@@ -143,6 +154,7 @@ func _init_map_content() -> void:
 	streamer.update(ws.to_abs(rig.cam.global_position), focus, 1, 40)   # the nearest chunks at once; the rest streams in
 	backdrop.update()
 	_update_sun()
+	hud.log_msg("[color=gray]%s - map generation: %s[/color]" % [String(map_def["name"]), String(streamer.info()["backend"])])
 
 
 func _update_sun() -> void:
@@ -453,7 +465,7 @@ func clear_waypoint() -> void:
 
 
 func set_map_mode(on: bool) -> void:
-	if player == null or not player.alive:
+	if player == null or (on and not player.alive):   # leaving the map must work after the ship died
 		return
 	rig.set_map_mode(on)
 	_wp_drag = 0
@@ -922,6 +934,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_mouse += event.relative
 	if event.is_action_pressed("toggle_view"):
 		if player.alive and not rig.cp_view_empty_check():
+			if rig.map_mode:
+				set_map_mode(false)
 			rig.first_person = not rig.first_person
 			_apply_mouse_mode()
 	elif event.is_action_pressed("free_cursor"):
@@ -1064,7 +1078,7 @@ func _apply_facing(cmd: Dictionary) -> void:
 
 
 func _process(_delta: float) -> void:
-	if backdrop != null:
+	if backdrop != null and not tactical.active:
 		backdrop.update()
 
 

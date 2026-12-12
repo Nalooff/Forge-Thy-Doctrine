@@ -1,0 +1,25 @@
+#!/usr/bin/env python
+# Build (see native/README.md):
+#   git clone --depth 1 -b 4.4 https://github.com/godotengine/godot-cpp native/godot-cpp     (once)
+#   cd native && scons platform=<linux|windows|macos> target=template_release optimize=speed build_profile=profile.json
+# Add use_mingw=yes to cross-compile the Windows DLL from Linux. The output goes to ../bin/.
+import os
+
+env = SConscript("godot-cpp/SConstruct")
+env.Append(CPPPATH=["src/"])
+# deterministic maths: no fused multiply-add, no fast-math (the native and GDScript generators must agree)
+if env.get("is_msvc", False):
+    env.Append(CCFLAGS=["/fp:strict"])
+else:
+    env.Append(CCFLAGS=["-ffp-contract=off", "-fno-fast-math"])
+sources = Glob("src/*.cpp")
+
+if env["platform"] == "macos":
+    lib = "../bin/libforge_native.{}.{}.framework/libforge_native.{}.{}".format(env["platform"], env["target"], env["platform"], env["target"])
+elif env["platform"] == "windows":
+    env["SHLIBPREFIX"] = ""
+    lib = "../bin/forge_native.{}.{}.{}.dll".format(env["platform"], env["target"], env["arch"])
+else:
+    lib = "../bin/libforge_native.{}.{}.{}.so".format(env["platform"], env["target"], env["arch"])
+library = env.SharedLibrary(lib, source=sources)
+Default(library)

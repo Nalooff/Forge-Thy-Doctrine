@@ -14,7 +14,9 @@ signal module_destroyed(ship: Ship, mod: Dictionary)
 signal died(ship: Ship, killer: Ship)
 signal hit_report(ship: Ship, report: Dictionary)
 
-const TEAM_COLORS := [Color(0.3, 0.6, 1.0), Color(1.0, 0.3, 0.3), Color(0.3, 1.0, 0.4), Color(1.0, 0.85, 0.2)]
+# team 0 is the player's: green. Every other team is an enemy, so none of them is green (amber means "unidentified").
+const TEAM_COLORS := [Color(0.25, 0.95, 0.4), Color(1.0, 0.3, 0.3), Color(1.0, 0.45, 0.2), Color(1.0, 0.3, 0.55)]
+const COLD_HEAT := 25.0
 
 var bp: Dictionary
 var team := 0
@@ -86,6 +88,7 @@ var _acc_c := Vector3.ZERO
 var _acc_peak := 0.0
 var _acc_hot: Dictionary = {}
 var _grid := {}
+var _ngrid: Object = null        # native ForgeGrid over the module boxes (null = GDScript grid below)
 var _grid_cell := 8.0
 var dormant := false              # far from the player: not simulated (see FarSim)
 var far_abs: Vec3D                # 64-bit position while dormant
@@ -251,6 +254,7 @@ func _make_module(m: Dictionary) -> void:
 		rm["bay"] = int(bays[0]) if not bays.is_empty() else -1
 		rm["ctrls"] = ShipData.linked_ids(bp, int(m["id"]), "turret_control")
 	by_id[int(m["id"])] = rm
+	rm["ix"] = mods.size()
 	mods.append(rm)
 	if def["kind"] != "external":
 		return
@@ -454,6 +458,18 @@ func radar_range() -> float:
 	return 400.0
 
 
+## No signature to speak of: cool, not thrusting and not firing. Radar only finds such a ship from close in.
+func is_cold() -> bool:
+	if wreck:
+		return true
+	if heat_peak >= COLD_HEAT or _firing:
+		return false
+	for u in _used:
+		if float(u) > 0.05:
+			return false
+	return true
+
+
 func max_accel() -> float:
 	return (float(caps[0]) + rcs_cap) / mass
 
@@ -509,6 +525,7 @@ func _ensure_grid() -> void:
 
 func _build_grid() -> void:
 	_grid.clear()
+	_ngrid = null
 	if mods.size() <= EXACT_MAX:
 		return
 	var ext := PackedFloat32Array()
@@ -517,6 +534,26 @@ func _build_grid() -> void:
 		ext.append(maxf(sz.x, maxf(sz.y, sz.z)))
 	ext.sort()
 	_grid_cell = clampf(ext[ext.size() / 2] * 2.5, 4.0, 400.0)
+	var ng = Accel.grid()
+	if ng != null:
+		# native grid: the boxes go over once, HP stays here, alive flags are pushed when a module dies
+		var boxes := PackedFloat32Array()
+		boxes.resize(mods.size() * 6)
+		for i in range(mods.size()):
+			var bx: AABB = (mods[i] as Dictionary)["box"]
+			var be := bx.end
+			boxes[i * 6] = bx.position.x
+			boxes[i * 6 + 1] = bx.position.y
+			boxes[i * 6 + 2] = bx.position.z
+			boxes[i * 6 + 3] = be.x
+			boxes[i * 6 + 4] = be.y
+			boxes[i * 6 + 5] = be.z
+		ng.build(boxes, _grid_cell)
+		for i in range(mods.size()):
+			if not bool((mods[i] as Dictionary)["alive"]):
+				ng.set_alive(i, false)
+		_ngrid = ng
+		return
 	for m in mods:
 		var b: AABB = m["box"]
 		var lo := _cell(b.position)
@@ -532,6 +569,41 @@ func _build_grid() -> void:
 
 func _cell(p: Vector3) -> Vector3i:
 	return Vector3i(floori(p.x / _grid_cell), floori(p.y / _grid_cell), floori(p.z / _grid_cell))
+
+
+func _mods_of_idx(idx: PackedInt32Array) -> Array:
+	var out: Array = []
+	out.resize(idx.size())
+	for i in range(idx.size()):
+		out[i] = mods[idx[i]]
+	return out
+
+
+## Alive modules a segment (ship space) really crosses, nearest first: [{m, d}]. One native call when the library is
+## loaded (grid walk, box tests and sorting in C++), the GDScript walk otherwise.
+func _segment_hits(a: Vector3, b: Vector3) -> Array:
+	var hits: Array = []
+	if mods.size() > EXACT_MAX:
+		_ensure_grid()
+		if _ngrid != null:
+			var r: Array = _ngrid.segment_hits(a, b)
+			var idx: PackedInt32Array = r[0]
+			var dist: PackedFloat32Array = r[1]
+			for i in range(idx.size()):
+				hits.append({"m": mods[idx[i]], "d": dist[i]})
+			return hits
+	for m in modules_along(a, b):
+		if not m["alive"]:
+			continue
+		var box: AABB = m["box"]
+		if box.has_point(a):
+			hits.append({"m": m, "d": 0.0})
+		else:
+			var h = box.intersects_segment(a, b)
+			if h != null:
+				hits.append({"m": m, "d": a.distance_to(h)})
+	hits.sort_custom(func(x, y): return float(x["d"]) < float(y["d"]))
+	return hits
 
 
 func _collect(c: Vector3i, out: Array, seen: Dictionary) -> void:
@@ -550,6 +622,8 @@ func modules_along(a: Vector3, b: Vector3) -> Array:
 	if mods.size() <= EXACT_MAX:
 		return mods
 	_ensure_grid()
+	if _ngrid != null:
+		return _mods_of_idx(_ngrid.along(a, b))
 	if _grid.is_empty():
 		return mods
 	var out: Array = []
@@ -584,6 +658,8 @@ func modules_near(p: Vector3, r: float) -> Array:
 	if mods.size() <= EXACT_MAX:
 		return mods
 	_ensure_grid()
+	if _ngrid != null:
+		return _mods_of_idx(_ngrid.near_point(p, r))
 	if _grid.is_empty():
 		return mods
 	var out: Array = []
@@ -652,6 +728,13 @@ func _assign_groups(gen_pos: Array) -> void:
 	prios.resize(n)
 	if gen_pos.is_empty():
 		pass
+	elif Accel.util() != null:
+		# native: exact nearest-generator distance for every module in one call
+		var pts := PackedVector3Array()
+		pts.resize(n)
+		for i in range(n):
+			pts[i] = (mods[i] as Dictionary)["pos"]
+		prios = Accel.util().nearest_dist(pts, PackedVector3Array(gen_pos))
 	elif n * gen_pos.size() <= 30000:
 		for i in range(n):
 			var p: Vector3 = (mods[i] as Dictionary)["pos"]
@@ -1353,18 +1436,7 @@ func apply_hit(attacker: Ship, wpos: Vector3, dir_w: Vector3, damage: float, pen
 			var left := damage * clampf(1.0 - (armor / maxf(pen, 0.001)) * 0.5, 0.3, 1.0)
 			var depth := 1.5 if bare else (pen - armor) * 3.0 + 0.5
 			var start := lp - ld * 0.15
-			var hits: Array = []
-			for m in modules_along(start, lp + ld * depth):
-				if not m["alive"]:
-					continue
-				var box: AABB = m["box"]
-				if box.has_point(start):
-					hits.append({"m": m, "d": 0.0})
-				else:
-					var h = box.intersects_segment(start, lp + ld * depth)
-					if h != null:
-						hits.append({"m": m, "d": start.distance_to(h)})
-			hits.sort_custom(func(a, b): return float(a["d"]) < float(b["d"]))
+			var hits := _segment_hits(start, lp + ld * depth)
 			for h in hits:
 				if left <= 0.0:
 					break
@@ -1386,6 +1458,8 @@ func _hurt_module(m: Dictionary, dmg: float, report: Dictionary, attacker: Ship)
 	if float(m["hp"]) <= 0.0:
 		m["hp"] = 0.0
 		m["alive"] = false
+		if _ngrid != null:
+			_ngrid.set_alive(int(m["ix"]), false)
 		_on_module_died(m)
 		if m["node"] != null:
 			if m["mat"] != null:
@@ -1445,6 +1519,8 @@ func revive() -> void:
 	_struct_dirty = true
 	hull_hp = hull_hp_max
 	hull_temp = 0.0
+	if _ngrid != null:
+		_ngrid.set_all_alive(true)
 	heat_peak = 0.0
 	for m in mods:
 		m["heat"] = 0.0

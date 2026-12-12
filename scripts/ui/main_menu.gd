@@ -337,7 +337,7 @@ func _ship_picker(parent: Control) -> OptionButton:
 	return pick
 
 
-## The map list of the design doc: 100 km up to 1,000,000 km. Returns {pick, ids}; ids[pick.selected] is the map id.
+## The playgrounds: one per size, 100 km up to 1,000,000 km. Returns {pick, ids}; ids[pick.selected] is the map id.
 func _map_picker(parent: Control, default_id: String) -> Dictionary:
 	var lbl := Label.new()
 	lbl.text = "Map"
@@ -365,7 +365,7 @@ func _map_picker(parent: Control, default_id: String) -> Dictionary:
 func _sandbox_cfg(tut: bool) -> void:
 	var b := _info("Tutorial" if tut else "Sandbox - test range", "Choose your ship.")
 	var pick := _ship_picker(b)
-	var maps := _map_picker(b, "range")
+	var maps := _map_picker(b, MapDefs.DEFAULT_ID)
 	var go := Button.new()
 	go.text = "Start"
 	go.pressed.connect(func():
@@ -380,7 +380,7 @@ func _sandbox_cfg(tut: bool) -> void:
 func _freematch_cfg() -> void:
 	var b := _info("Freematch", "Choose your ship and the rules.")
 	var pick := _ship_picker(b)
-	var maps := _map_picker(b, "range")
+	var maps := _map_picker(b, MapDefs.DEFAULT_ID)
 	var rule := OptionButton.new()
 	for r in ["Team Deathmatch (respawns)", "Team Elimination (one life)", "Deathmatch (free for all)"]:
 		rule.add_item(r)

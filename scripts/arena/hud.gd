@@ -64,6 +64,8 @@ var flash_rect: ColorRect
 var help: Label
 var score_box: RichTextLabel
 var panels: Array = []
+var tac_panel: ConsolePanel      # legend + filters of the tactical view
+var tac_range: Label
 var respawn_panel: ConsolePanel
 var respawn_lbl: Label
 var respawn_pick: OptionButton
@@ -284,7 +286,10 @@ class Overlay extends Control:
 			draw_line(c + Vector2(-26, 0), c + Vector2(-8, 0), col, 1.5)
 			draw_line(c + Vector2(26, 0), c + Vector2(8, 0), col, 1.5)
 			draw_line(c + Vector2(0, -26), c + Vector2(0, -8), col, 1.5)
-		for s in get_tree().get_nodes_in_group("ships"):
+		var tac = hud.arena.tactical
+		if tac.active:
+			tac.draw_overlay(self, cam)   # detected contacts only
+		for s in ([] if tac.active else get_tree().get_nodes_in_group("ships")):
 			var o := s as Ship
 			if o == hud.ship:
 				continue
@@ -293,7 +298,7 @@ class Overlay extends Control:
 				continue
 			var p := cam.unproject_position(wp)
 			var enemy := o.team != hud.ship.team
-			var col2 := Color(1, 0.3, 0.2) if enemy else Color(0.4, 0.7, 1.0)
+			var col2 := Color(1, 0.3, 0.2) if enemy else Color(0.25, 0.95, 0.4)
 			var locked := hud.ship.target == o
 			var r := 11.0 if locked else 6.0
 			draw_polyline(PackedVector2Array([p + Vector2(0, -r), p + Vector2(r, 0), p + Vector2(0, r), p + Vector2(-r, 0), p + Vector2(0, -r)]), col2, 2.0 if locked else 1.0)
@@ -319,7 +324,7 @@ class Overlay extends Control:
 				if t != null and is_instance_valid(t) and t.alive:
 					counts[t] = int(counts.get(t, 0)) + 1
 		for t in counts:
-			if cam.is_position_behind(t.global_position):
+			if cam.is_position_behind(t.global_position) or (hud.arena.tactical.active and not hud.arena.tactical.shows(t)):
 				continue
 			var p := cam.unproject_position(t.global_position)
 			Hud.outlined(self, "<< %d turret%s" % [counts[t], "" if counts[t] == 1 else "s"], p + Vector2(16, 20), 12, Color(1.0, 0.45, 0.3))
@@ -368,8 +373,8 @@ class Overlay extends Control:
 		var pf := cam.unproject_position(sp - hud.ship.global_transform.basis.z * viz.ring_step * 0.25)
 		var hd := (pf - psp).normalized() if pf.distance_to(psp) > 1.0 else Vector2(0, -1)
 		var pp := Vector2(-hd.y, hd.x)
-		draw_colored_polygon(PackedVector2Array([psp + hd * 13.0, psp - hd * 9.0 + pp * 8.0, psp - hd * 4.0, psp - hd * 9.0 - pp * 8.0]), Color(0.5, 0.8, 1.0))
-		Hud.outlined(self, "YOU", psp + Vector2(14, 14), 11, Color(0.5, 0.8, 1.0))
+		draw_colored_polygon(PackedVector2Array([psp + hd * 13.0, psp - hd * 9.0 + pp * 8.0, psp - hd * 4.0, psp - hd * 9.0 - pp * 8.0]), Color(0.25, 0.95, 0.4))
+		Hud.outlined(self, "YOU", psp + Vector2(14, 14), 11, Color(0.25, 0.95, 0.4))
 		if not hud.arena.tuner.active:
 			Hud.outlined(self, "TACTICAL MAP   LMB set point (drag to slide it)   drag the diamond up/down: altitude   RMB orbit   MMB pan   wheel zoom   M exit", Vector2(20, 96), 13, Color(1.0, 0.8, 0.3), size.x - 40.0, HORIZONTAL_ALIGNMENT_CENTER)
 
@@ -485,7 +490,7 @@ class Radar3D extends Control:
 					var p := l / rng
 					var col := Color(0.5, 0.45, 0.42)
 					if group == "ships":
-						col = Color(1.0, 0.22, 0.12) if o.team != me.team else Color(0.4, 0.7, 1.0)
+						col = Color(1.0, 0.22, 0.12) if o.team != me.team else Color(0.25, 0.95, 0.4)
 					var tgt := o == me.target
 					if used >= pool.size():
 						var mi := MeshInstance3D.new()
@@ -813,6 +818,7 @@ func setup(a) -> void:
 	sb.add_child(score_box)
 	if arena.mode == "sandbox":
 		_build_sandbox_panel()
+	_build_tactical_panel()
 	ticker = Label.new()
 	ticker.anchor_left = 0.5
 	ticker.anchor_right = 0.5
@@ -900,6 +906,33 @@ func _build_sandbox_panel() -> void:
 	wp.add_theme_font_size_override("font_size", 10)
 	wp.item_selected.connect(func(i: int): arena.test_shot_weapon = ShipData.WEAPONS[i])
 	tr.add_child(wp)
+
+
+func _build_tactical_panel() -> void:
+	tac_panel = _rect_panel("TACTICAL", 8, 176, 236, 224, false)
+	tac_panel.visible = false
+	var vb := tac_panel.body
+	var legend := GridContainer.new()
+	legend.columns = 2
+	vb.add_child(legend)
+	for e in [["o  friendly", arena.TacticalView.FRIEND], ["<>  enemy", arena.TacticalView.ENEMY], ["[]  wreck / misc", arena.TacticalView.MISC], ["^  unidentified", arena.TacticalView.UNKNOWN]]:
+		var l := _label(e[0], legend, 10)
+		l.add_theme_color_override("font_color", e[1])
+		l.custom_minimum_size = Vector2(96, 0)
+	var g := GridContainer.new()
+	g.columns = 2
+	vb.add_child(g)
+	for key in ["friendly", "enemy", "neutral", "missiles", "rocks", "grid"]:
+		var k: String = key
+		var ck := CheckButton.new()
+		ck.text = k.capitalize()
+		ck.button_pressed = bool(arena.tactical.filters[k])
+		ck.focus_mode = Control.FOCUS_NONE
+		ck.add_theme_font_size_override("font_size", 10)
+		ck.custom_minimum_size = Vector2(96, 0)
+		ck.toggled.connect(func(on: bool): arena.tactical.set_filter(k, on))
+		g.add_child(ck)
+	tac_range = _label("", vb, 9)
 
 
 func _build_respawn() -> void:
@@ -1234,7 +1267,7 @@ func _refresh_sub() -> void:
 			for o in contacts:
 				var d := ship.global_position.distance_to(o.global_position)
 				var l := ship.to_local(o.global_position)
-				var col := "#ff4030" if o.team != ship.team else "#70b0ff"
+				var col := "#ff4030" if o.team != ship.team else "#40f266"
 				t += "[color=%s]%s[/color]  %s  %d m  bearing %d  hull %d%%\n" % [col, o.name, o.stats["class"], int(d), int(rad_to_deg(atan2(l.x, -l.z))), int(o.hull_hp / o.hull_hp_max * 100.0)]
 		"Power & Systems":
 			t += "Supply %.0f MW   Demand %.0f MW   Satisfied %d%%\n\n" % [ship.power_supply, ship.power_demand, int(ship.power_frac * 100.0)]
@@ -1392,7 +1425,7 @@ func _refresh_scoreboard() -> void:
 	var t := "[color=#f26b14][b]NAME[/b][/color]\n"
 	for s in get_tree().get_nodes_in_group("ships"):
 		var o := s as Ship
-		var col := "#ffd070" if o == ship else ("#70a8ff" if o.team == ship.team else "#ff4a30")
+		var col := "#ffd070" if o == ship else ("#40f266" if o.team == ship.team else "#ff4a30")
 		t += "[color=%s]%s[/color]\n" % [col, o.name]
 	for s in get_tree().get_nodes_in_group("wrecks"):
 		t += "[color=#666060][s]%s[/s][/color]\n" % (s as Ship).name

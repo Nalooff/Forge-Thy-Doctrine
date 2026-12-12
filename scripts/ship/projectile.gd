@@ -43,6 +43,7 @@ static func spawn(parent: Node, from_ship: Ship, ws: Dictionary, pos: Vector3, d
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.add_child(mi)
 	parent.add_child(p)
+	p.add_to_group("projectiles")   # read by the tactical view
 	p.global_position = pos
 	var up := Vector3.UP if absf(dir.y) < 0.98 else Vector3.RIGHT
 	p.look_at(pos + dir, up)
