@@ -1,0 +1,640 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/widgets/console_panel.tscn" id="1_console_pane"]
+[ext_resource type="PackedScene" path="res://scenes/ui/widgets/round_panel.tscn" id="2_round_panel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/widgets/radar_3d.tscn" id="3_radar_3d"]
+[ext_resource type="Script" path="res://scripts/arena/hud.gd" id="4_hud"]
+[ext_resource type="Script" path="res://scripts/ui/widgets/hud_overlay.gd" id="5_hud_overlay"]
+[ext_resource type="Script" path="res://scripts/ui/widgets/seg_bar.gd" id="6_seg_bar"]
+[ext_resource type="PackedScene" path="res://scenes/ui/ship_preview.tscn" id="7_ship_preview"]
+[ext_resource type="Theme" path="res://assets/ui/hud_theme.tres" id="8_hud_theme"]
+
+[sub_resource type="ButtonGroup" id="ButtonGroup_log"]
+
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_names"]
+bg_color = Color(0.03, 0.02, 0.02, 0.75)
+border_width_left = 2
+border_color = Color(0.6, 0.27, 0.07, 1.0)
+
+[node name="Hud" type="CanvasLayer"]
+layer = 10
+script = ExtResource("4_hud")
+
+[node name="Root" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("8_hud_theme")
+
+[node name="Overlay" type="Control" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5_hud_overlay")
+
+[node name="SubPanel" parent="Root" instance=ExtResource("1_console_pane")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.310362
+anchor_top = 0.35
+anchor_right = 0.678913
+anchor_bottom = 0.809333
+title = "SUB"
+visible = false
+
+[node name="RadarPanel" parent="Root" instance=ExtResource("2_round_panel")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.341562
+anchor_top = 0.783333
+anchor_right = 0.341562
+anchor_bottom = 0.783333
+offset_left = -121.68
+offset_top = -121.68
+offset_right = 121.68
+offset_bottom = 121.68
+title = "TACTICAL RADAR"
+
+[node name="LogPanel" parent="Root" instance=ExtResource("2_round_panel")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.643325
+anchor_top = 0.772933
+anchor_right = 0.643325
+anchor_bottom = 0.772933
+offset_left = -121.68
+offset_top = -121.68
+offset_right = 121.68
+offset_bottom = 121.68
+title = "OBJECTIVES / LOG"
+
+[node name="ModulesPanel" parent="Root" instance=ExtResource("1_console_pane")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.142175
+anchor_top = 0.8102
+anchor_right = 0.3011
+anchor_bottom = 1
+title = "MODULES"
+
+[node name="ModePanel" parent="Root" instance=ExtResource("1_console_pane")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.399575
+anchor_top = 0.749533
+anchor_right = 0.5975
+anchor_bottom = 1
+title = "MODE SELECTION"
+
+[node name="ShipPanel" parent="Root" instance=ExtResource("1_console_pane")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.670625
+anchor_top = 0.727
+anchor_right = 0.858312
+anchor_bottom = 1
+title = "SHIP STATUS"
+
+[node name="NameList" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -190.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_names")
+
+[node name="ScoreBox" type="RichTextLabel" parent="Root/NameList"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 20)
+layout_mode = 2
+mouse_filter = 2
+bbcode_enabled = true
+fit_content = true
+
+[node name="TestRangePanel" parent="Root" instance=ExtResource("1_console_pane")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.005
+anchor_top = 0.008889
+anchor_right = 0.16875
+anchor_bottom = 0.186667
+title = "TEST RANGE"
+
+[node name="TacticalPanel" parent="Root" instance=ExtResource("1_console_pane")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.005
+anchor_top = 0.195556
+anchor_right = 0.1525
+anchor_bottom = 0.444444
+title = "TACTICAL"
+visible = false
+
+[node name="Ticker" type="Label" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300.0
+offset_top = 8.0
+offset_right = 300.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+mouse_filter = 2
+
+[node name="Help" type="Label" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -330.0
+offset_top = 34.0
+offset_right = 330.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 10
+text = "W/S A/D Space/C thrust | Q/E roll | arrows or mouse (FP) pitch-yaw | LMB fire | RMB-drag orbit, wheel zoom\nV view | M tactical map | G go to cursor | Tab free cursor | T lock | X assist | Z brake | Esc pause"
+horizontal_alignment = 1
+mouse_filter = 2
+
+[node name="Flash" type="ColorRect" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 0, 0, 0)
+
+[node name="RespawnPanel" parent="Root" instance=ExtResource("1_console_pane")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -160.0
+offset_top = -75.0
+offset_right = 160.0
+offset_bottom = 75.0
+grow_horizontal = 2
+grow_vertical = 2
+title = "RESPAWN"
+visible = false
+
+[node name="PausePanel" parent="Root" instance=ExtResource("1_console_pane")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -140.0
+offset_top = -80.0
+offset_right = 140.0
+offset_bottom = 80.0
+grow_horizontal = 2
+grow_vertical = 2
+title = "PAUSED"
+process_mode = 3
+visible = false
+
+[node name="Radar" parent="Root/RadarPanel/Full" instance=ExtResource("3_radar_3d")]
+unique_name_in_owner = true
+
+[node name="Tabs" type="VBoxContainer" parent="Root/LogPanel/Body"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="TabRow" type="HBoxContainer" parent="Root/LogPanel/Body/Tabs"]
+layout_mode = 2
+alignment = 1
+
+[node name="ObjectivesTab" type="Button" parent="Root/LogPanel/Body/Tabs/TabRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+button_pressed = true
+button_group = SubResource("ButtonGroup_log")
+text = "Objectives"
+theme_override_font_sizes/font_size = 9
+
+[node name="LogTab" type="Button" parent="Root/LogPanel/Body/Tabs/TabRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+button_group = SubResource("ButtonGroup_log")
+text = "Log"
+theme_override_font_sizes/font_size = 9
+
+[node name="ScoreLabel" type="Label" parent="Root/LogPanel/Body/Tabs"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 9
+clip_text = true
+autowrap_mode = 3
+
+[node name="LogBox" type="RichTextLabel" parent="Root/LogPanel/Body/Tabs"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/normal_font_size = 9
+theme_override_font_sizes/bold_font_size = 9
+bbcode_enabled = true
+scroll_following = true
+
+[node name="ModuleScroll" type="ScrollContainer" parent="Root/ModulesPanel/Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 90)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ModuleList" type="VBoxContainer" parent="Root/ModulesPanel/Body/ModuleScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="ModeGrid" type="GridContainer" parent="Root/ModePanel/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 3
+theme_override_constants/v_separation = 3
+columns = 3
+
+[node name="Mode_Movement" type="Button" parent="Root/ModePanel/Body/ModeGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "Movement"
+theme_override_font_sizes/font_size = 9
+custom_minimum_size = Vector2(84, 24)
+metadata/mode = "Movement"
+
+[node name="Mode_Combat" type="Button" parent="Root/ModePanel/Body/ModeGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "Combat"
+theme_override_font_sizes/font_size = 9
+custom_minimum_size = Vector2(84, 24)
+metadata/mode = "Combat"
+
+[node name="Mode_Defense" type="Button" parent="Root/ModePanel/Body/ModeGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "Defense"
+theme_override_font_sizes/font_size = 9
+custom_minimum_size = Vector2(84, 24)
+metadata/mode = "Defense"
+
+[node name="Mode_Sensors" type="Button" parent="Root/ModePanel/Body/ModeGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "Sensors"
+theme_override_font_sizes/font_size = 9
+custom_minimum_size = Vector2(84, 24)
+metadata/mode = "Sensors"
+
+[node name="Mode_Comms" type="Button" parent="Root/ModePanel/Body/ModeGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "Comms"
+theme_override_font_sizes/font_size = 9
+custom_minimum_size = Vector2(84, 24)
+metadata/mode = "Comms"
+
+[node name="Mode_CrewCmd" type="Button" parent="Root/ModePanel/Body/ModeGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "Crew Cmd"
+theme_override_font_sizes/font_size = 9
+custom_minimum_size = Vector2(84, 24)
+metadata/mode = "Crew Cmd"
+
+[node name="Mode_Boarding" type="Button" parent="Root/ModePanel/Body/ModeGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "Boarding"
+theme_override_font_sizes/font_size = 9
+custom_minimum_size = Vector2(84, 24)
+metadata/mode = "Boarding"
+
+[node name="Mode_HangarFleet" type="Button" parent="Root/ModePanel/Body/ModeGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "Hangar"
+theme_override_font_sizes/font_size = 9
+custom_minimum_size = Vector2(84, 24)
+metadata/mode = "Hangar/Fleet"
+
+[node name="Mode_PowerSystems" type="Button" parent="Root/ModePanel/Body/ModeGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "Power/Sys"
+theme_override_font_sizes/font_size = 9
+custom_minimum_size = Vector2(84, 24)
+metadata/mode = "Power & Systems"
+
+[node name="Mode_AiAuto" type="Button" parent="Root/ModePanel/Body/ModeGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "AI/Auto"
+theme_override_font_sizes/font_size = 9
+custom_minimum_size = Vector2(84, 24)
+metadata/mode = "AI/Auto"
+
+[node name="ModeLabel" type="Label" parent="Root/ModePanel/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+
+[node name="GiveUpButton" type="Button" parent="Root/ModePanel/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "GIVE UP (no thrust)"
+theme_override_font_sizes/font_size = 9
+visible = false
+
+[node name="ShipRow" type="HBoxContainer" parent="Root/ShipPanel/Body"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="ShipPreview" parent="Root/ShipPanel/Body/ShipRow" instance=ExtResource("7_ship_preview")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Gauges" type="HBoxContainer" parent="Root/ShipPanel/Body/ShipRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 1
+
+[node name="HullBar" type="Control" parent="Root/ShipPanel/Body/ShipRow/Gauges"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(13, 100)
+layout_mode = 2
+script = ExtResource("6_seg_bar")
+label = "HUL"
+col = Color(0.95, 0.5, 0.1, 1.0)
+warn = true
+
+[node name="PowerBar" type="Control" parent="Root/ShipPanel/Body/ShipRow/Gauges"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(13, 100)
+layout_mode = 2
+script = ExtResource("6_seg_bar")
+label = "PWR"
+col = Color(0.35, 0.65, 1.0, 1.0)
+
+[node name="ThrottleBar" type="Control" parent="Root/ShipPanel/Body/ShipRow/Gauges"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(13, 100)
+layout_mode = 2
+script = ExtResource("6_seg_bar")
+label = "THR"
+col = Color(0.95, 0.42, 0.08, 1.0)
+
+[node name="WeaponBar" type="Control" parent="Root/ShipPanel/Body/ShipRow/Gauges"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(13, 100)
+layout_mode = 2
+script = ExtResource("6_seg_bar")
+label = "WPN"
+col = Color(0.9, 0.12, 0.08, 1.0)
+
+[node name="HeatBar" type="Control" parent="Root/ShipPanel/Body/ShipRow/Gauges"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(13, 100)
+layout_mode = 2
+script = ExtResource("6_seg_bar")
+label = "HEAT"
+col = Color(1.0, 0.66, 0.22, 1.0)
+
+[node name="TelemetryLabel" type="Label" parent="Root/ShipPanel/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+
+[node name="TargetLabel" type="Label" parent="Root/ShipPanel/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "TGT none"
+theme_override_font_sizes/font_size = 9
+
+[node name="ShipRow" type="HBoxContainer" parent="Root/TestRangePanel/Body"]
+layout_mode = 2
+
+[node name="ShipPicker" type="OptionButton" parent="Root/TestRangePanel/Body/ShipRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+
+[node name="BehaviorPicker" type="OptionButton" parent="Root/TestRangePanel/Body/ShipRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+selected = 0
+item_count = 5
+popup/item_0/text = "Static"
+popup/item_0/id = 0
+popup/item_1/text = "Drift"
+popup/item_1/id = 1
+popup/item_2/text = "Spin"
+popup/item_2/id = 2
+popup/item_3/text = "Sentry"
+popup/item_3/id = 3
+popup/item_4/text = "Hunter"
+popup/item_4/id = 4
+
+[node name="ActionRow" type="HBoxContainer" parent="Root/TestRangePanel/Body"]
+layout_mode = 2
+
+[node name="SpawnButton" type="Button" parent="Root/TestRangePanel/Body/ActionRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Spawn dummy"
+theme_override_font_sizes/font_size = 10
+
+[node name="RepairButton" type="Button" parent="Root/TestRangePanel/Body/ActionRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Repair me"
+theme_override_font_sizes/font_size = 10
+
+[node name="ShotRow" type="HBoxContainer" parent="Root/TestRangePanel/Body"]
+layout_mode = 2
+
+[node name="ShootHullCheck" type="CheckButton" parent="Root/TestRangePanel/Body/ShotRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Shoot my hull"
+theme_override_font_sizes/font_size = 10
+
+[node name="WeaponPicker" type="OptionButton" parent="Root/TestRangePanel/Body/ShotRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+
+[node name="Legend" type="GridContainer" parent="Root/TacticalPanel/Body"]
+layout_mode = 2
+columns = 2
+
+[node name="LegendFriendly" type="Label" parent="Root/TacticalPanel/Body/Legend"]
+layout_mode = 2
+text = "o  friendly"
+theme_override_font_sizes/font_size = 10
+custom_minimum_size = Vector2(96, 0)
+theme_override_colors/font_color = Color(0.25, 0.95, 0.4, 1.0)
+
+[node name="LegendEnemy" type="Label" parent="Root/TacticalPanel/Body/Legend"]
+layout_mode = 2
+text = "<>  enemy"
+theme_override_font_sizes/font_size = 10
+custom_minimum_size = Vector2(96, 0)
+theme_override_colors/font_color = Color(1.0, 0.24, 0.17, 1.0)
+
+[node name="LegendMisc" type="Label" parent="Root/TacticalPanel/Body/Legend"]
+layout_mode = 2
+text = "[]  wreck / misc"
+theme_override_font_sizes/font_size = 10
+custom_minimum_size = Vector2(96, 0)
+theme_override_colors/font_color = Color(0.56, 0.56, 0.6, 1.0)
+
+[node name="LegendUnknown" type="Label" parent="Root/TacticalPanel/Body/Legend"]
+layout_mode = 2
+text = "^  unidentified"
+theme_override_font_sizes/font_size = 10
+custom_minimum_size = Vector2(96, 0)
+theme_override_colors/font_color = Color(1.0, 0.7, 0.1, 1.0)
+
+[node name="Filters" type="GridContainer" parent="Root/TacticalPanel/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+columns = 2
+
+[node name="Filter_Friendly" type="CheckButton" parent="Root/TacticalPanel/Body/Filters"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+focus_mode = 0
+text = "Friendly"
+theme_override_font_sizes/font_size = 10
+metadata/filter = "friendly"
+
+[node name="Filter_Enemy" type="CheckButton" parent="Root/TacticalPanel/Body/Filters"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+focus_mode = 0
+text = "Enemy"
+theme_override_font_sizes/font_size = 10
+metadata/filter = "enemy"
+
+[node name="Filter_Neutral" type="CheckButton" parent="Root/TacticalPanel/Body/Filters"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+focus_mode = 0
+text = "Neutral"
+theme_override_font_sizes/font_size = 10
+metadata/filter = "neutral"
+
+[node name="Filter_Missiles" type="CheckButton" parent="Root/TacticalPanel/Body/Filters"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+focus_mode = 0
+text = "Missiles"
+theme_override_font_sizes/font_size = 10
+metadata/filter = "missiles"
+
+[node name="Filter_Rocks" type="CheckButton" parent="Root/TacticalPanel/Body/Filters"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+focus_mode = 0
+text = "Rocks"
+theme_override_font_sizes/font_size = 10
+metadata/filter = "rocks"
+
+[node name="Filter_Grid" type="CheckButton" parent="Root/TacticalPanel/Body/Filters"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+focus_mode = 0
+text = "Grid"
+theme_override_font_sizes/font_size = 10
+metadata/filter = "grid"
+
+[node name="TacticalRange" type="Label" parent="Root/TacticalPanel/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+
+[node name="RespawnLabel" type="Label" parent="Root/RespawnPanel/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+
+[node name="RespawnPicker" type="OptionButton" parent="Root/RespawnPanel/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="RespawnButton" type="Button" parent="Root/RespawnPanel/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Respawn now"
+theme_override_font_sizes/font_size = 12
+
+[node name="ResumeButton" type="Button" parent="Root/PausePanel/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Resume"
+theme_override_font_sizes/font_size = 13
+
+[node name="LeaveButton" type="Button" parent="Root/PausePanel/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Back to main menu"
+theme_override_font_sizes/font_size = 13

@@ -96,8 +96,8 @@ func _initialize() -> void:
 			var sizes: Array = []
 			for hi in range(0, ed.handle_vis.size()):
 				if ed.handle_vis[hi] == 1:
-					var tr: Transform3D = ed.handle_mm.get_instance_transform(hi)
-					sizes.append(tr.basis.get_scale().x * 2.0 / ed._world_per_pixel(tr.origin))
+					var handle_xform: Transform3D = ed.handle_mm.get_instance_transform(hi)
+					sizes.append(handle_xform.basis.get_scale().x * 2.0 / ed._world_per_pixel(handle_xform.origin))
 			var all_same := not sizes.is_empty()
 			for px in sizes:
 				all_same = all_same and absf(float(px) - ed.HANDLE_PX) < 0.05

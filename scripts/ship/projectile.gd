@@ -15,34 +15,37 @@ var target: Ship
 var cruise := 0.0
 
 
+const SCENE := "res://scenes/ship/projectile.tscn"
+
+static var _scene: PackedScene
+
+
+## Instances a round under the arena's "Projectiles" node (group "projectile_root"), or under `parent` without one.
 static func spawn(parent: Node, from_ship: Ship, ws: Dictionary, pos: Vector3, dir: Vector3, inherit: Vector3, tgt: Ship) -> Projectile:
-	var p := Projectile.new()
+	if _scene == null:
+		_scene = load(SCENE)
+	var p := _scene.instantiate() as Projectile
 	p.shooter = from_ship
 	p.kind = ws["kind"]
 	p.damage = ws["damage"]
 	p.pen = ws["pen"]
 	p.radius = ws["radius"]
 	p.target = tgt
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var body := p.get_node("Mesh") as MeshInstance3D
+	var round_mesh := body.mesh as BoxMesh
+	var mat := body.material_override as StandardMaterial3D
 	if p.kind == "missile":
 		p.vel = inherit + dir * 20.0
 		p.cruise = ws["speed"]
 		p.life = float(ws["range"]) / maxf(p.cruise, 1.0) + 3.0
-		bm.size = Vector3(0.35, 0.35, 1.6)
+		round_mesh.size = Vector3(0.35, 0.35, 1.6)
 		mat.albedo_color = Color(1.0, 0.45, 0.2)
 	else:
 		p.vel = inherit + dir * float(ws["speed"])
 		p.life = float(ws["range"]) / maxf(float(ws["speed"]), 1.0)
-		bm.size = Vector3(0.12, 0.12, 2.2)
+		round_mesh.size = Vector3(0.12, 0.12, 2.2)
 		mat.albedo_color = Color(1.0, 0.9, 0.4)
-	mi.mesh = bm
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	p.add_child(mi)
-	parent.add_child(p)
+	Fx.container(&"projectile_root", parent).add_child(p)
 	p.add_to_group("projectiles")   # read by the tactical view
 	p.global_position = pos
 	var up := Vector3.UP if absf(dir.y) < 0.98 else Vector3.RIGHT

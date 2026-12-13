@@ -1,0 +1,175 @@
+[gd_scene load_steps=1 format=3]
+
+
+[node name="SubCombat" type="VBoxContainer"]
+size_flags_vertical = 3
+theme_override_constants/separation = 3
+
+[node name="LockRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="LockTarget" type="Button" parent="LockRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Lock target (T)"
+theme_override_font_sizes/font_size = 10
+
+[node name="ClearLock" type="Button" parent="LockRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Clear lock"
+theme_override_font_sizes/font_size = 10
+
+[node name="TurretHint" type="Label" parent="."]
+layout_mode = 2
+text = "Turrets: click to toggle selection. LMB fires them all, each at its own target."
+theme_override_font_sizes/font_size = 9
+
+[node name="WeaponList" type="ItemList" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 66)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+select_mode = 2
+
+[node name="QuickHint" type="Label" parent="."]
+layout_mode = 2
+text = "Quick select"
+theme_override_font_sizes/font_size = 9
+
+[node name="QuickGrid" type="GridContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 3
+theme_override_constants/v_separation = 3
+columns = 5
+
+[node name="Select_All" type="Button" parent="QuickGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "All"
+theme_override_font_sizes/font_size = 10
+custom_minimum_size = Vector2(60, 20)
+metadata/select = "all"
+
+[node name="Select_None" type="Button" parent="QuickGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "None"
+theme_override_font_sizes/font_size = 10
+custom_minimum_size = Vector2(60, 20)
+metadata/select = "none"
+
+[node name="Select_Invert" type="Button" parent="QuickGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "Invert"
+theme_override_font_sizes/font_size = 10
+custom_minimum_size = Vector2(60, 20)
+metadata/select = "invert"
+
+[node name="Select_Best" type="Button" parent="QuickGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "Best"
+theme_override_font_sizes/font_size = 10
+custom_minimum_size = Vector2(60, 20)
+metadata/select = "best"
+tooltip_text = "The strongest online turrets that can hit the locked (or nearest) target right now"
+
+[node name="Select_Arc" type="Button" parent="QuickGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "In arc"
+theme_override_font_sizes/font_size = 10
+custom_minimum_size = Vector2(60, 20)
+metadata/select = "arc"
+tooltip_text = "Turrets that can point at the locked (or nearest) target right now"
+
+[node name="Select_Idle" type="Button" parent="QuickGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "Idle"
+theme_override_font_sizes/font_size = 10
+custom_minimum_size = Vector2(60, 20)
+metadata/select = "idle"
+tooltip_text = "Turrets that follow the main lock (no own target)"
+
+[node name="Select_Kinetic" type="Button" parent="QuickGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "Kinetic"
+theme_override_font_sizes/font_size = 10
+custom_minimum_size = Vector2(60, 20)
+metadata/select = "kinetic"
+
+[node name="Select_Laser" type="Button" parent="QuickGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "Laser"
+theme_override_font_sizes/font_size = 10
+custom_minimum_size = Vector2(60, 20)
+metadata/select = "laser"
+
+[node name="Select_Missile" type="Button" parent="QuickGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "Missile"
+theme_override_font_sizes/font_size = 10
+custom_minimum_size = Vector2(60, 20)
+metadata/select = "missile"
+
+[node name="Select_Online" type="Button" parent="QuickGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "Online"
+theme_override_font_sizes/font_size = 10
+custom_minimum_size = Vector2(60, 20)
+metadata/select = "online"
+
+[node name="AssignHint" type="Label" parent="."]
+layout_mode = 2
+text = "Send the selected turrets at"
+theme_override_font_sizes/font_size = 9
+
+[node name="AssignRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="PickShip" type="Button" parent="AssignRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Pick a ship..."
+theme_override_font_sizes/font_size = 10
+
+[node name="NearestEnemy" type="Button" parent="AssignRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Nearest enemy"
+theme_override_font_sizes/font_size = 10
+
+[node name="LockedTarget" type="Button" parent="AssignRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Locked target"
+theme_override_font_sizes/font_size = 10
+
+[node name="CursorAim" type="Button" parent="AssignRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Cursor aim"
+theme_override_font_sizes/font_size = 10
+
+[node name="SubText" type="RichTextLabel" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 30)
+size_flags_vertical = 3
+theme_override_font_sizes/normal_font_size = 11
+theme_override_font_sizes/bold_font_size = 11
+bbcode_enabled = true

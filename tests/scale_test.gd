@@ -30,21 +30,21 @@ func _sum_arr(sh: Ship, key: String, d: int) -> float:
 
 func _initialize() -> void:
 	# ---- small ships stay exact and unbatched
-	var small := Ship.new()
+	var small := Ship.create()
 	small.setup(Premades.lance(), 0)
 	check(small._exact and not small._batch and small._groups.size() == small.mods.size() or small._groups.size() <= small.mods.size(), "a Lance keeps the exact per-module path (%d groups for %d modules)" % [small._groups.size(), small.mods.size()])
-	var nodes_small := small.get_child_count()
+	var nodes_small := _count_nodes(small)
 	check(nodes_small > 10, "...and one node per external module (%d nodes)" % nodes_small)
 	small.free()
 
 	# ---- a 600-module ship: grouped allocation equals the exhaustive sum
 	var bp := _big(40.0, 320, 280)
-	var sh := Ship.new()
+	var sh := Ship.create()
 	var t0 := Time.get_ticks_usec()
 	sh.setup(bp, 0)
 	var setup_ms := (Time.get_ticks_usec() - t0) / 1000.0
 	check(not sh._exact and sh._batch and sh._groups.size() <= Ship.GROUPS, "%d modules: grouped (%d priority groups), batched visuals" % [sh.mods.size(), sh._groups.size()])
-	check(sh.get_child_count() <= 8, "...with %d scene nodes instead of one per module" % sh.get_child_count())
+	check(_count_nodes(sh) <= 14, "...with %d scene nodes instead of one per module" % _count_nodes(sh))
 	check(sh._mm_body != null and sh._mm_body.instance_count == sh._bt_body.size() and sh._mm_barrel.instance_count == sh._bt_barrel.size() and sh._mm_flame.instance_count == sh._bt_flame.size(), "body / barrel / flame MultiMeshes hold %d / %d / %d instances" % [sh._bt_body.size(), sh._bt_barrel.size(), sh._bt_flame.size()])
 	sh._used = [0.0, 0.0, 0.6, 0.0, 0.0, 0.0]
 	sh._firing = false
@@ -79,7 +79,7 @@ func _initialize() -> void:
 	sh.free()
 
 	# ---- incremental death == full rebuild
-	var sh2 := Ship.new()
+	var sh2 := Ship.create()
 	sh2.setup(_big(40.0, 320, 280), 0)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
@@ -108,9 +108,9 @@ func _initialize() -> void:
 	sh2.free()
 
 	# ---- sliced heat == full pass
-	var a := Ship.new()
+	var a := Ship.create()
 	a.setup(_big(40.0, 320, 280), 0)
-	var b := Ship.new()
+	var b := Ship.create()
 	b.setup(_big(40.0, 320, 280), 0)
 	b._th_n = 1
 	b._th_acc = [0.0]
@@ -129,7 +129,7 @@ func _initialize() -> void:
 	b.free()
 
 	# ---- the spatial grid returns every module a segment or a sphere can touch
-	var sh3 := Ship.new()
+	var sh3 := Ship.create()
 	sh3.setup(_big(120.0, 2000, 990), 0)
 	var hb := ShipData.hull_bounds(sh3.bp["rings"])
 	var miss := 0
@@ -171,7 +171,7 @@ func _initialize() -> void:
 	check(hit != null, "a ray through an external module still finds it")
 
 	# ---- batched visuals follow damage, slewing and death
-	var sh4 := Ship.new()
+	var sh4 := Ship.create()
 	sh4.setup(_big(40.0, 40, 120), 0)
 	get_root().add_child(sh4)
 	await physics_frame
@@ -194,7 +194,7 @@ func _initialize() -> void:
 	# ---- cost: frame time does not grow with the module count
 	var med := {}
 	for cfg in [[20.0, 120, 80], [120.0, 2000, 990]]:
-		var s5 := Ship.new()
+		var s5 := Ship.create()
 		var ts := Time.get_ticks_usec()
 		s5.setup(_big(cfg[0], cfg[1], cfg[2]), 0)
 		var sms := (Time.get_ticks_usec() - ts) / 1000.0
@@ -218,7 +218,7 @@ func _initialize() -> void:
 	check(float(med[keys[1]]) < 8.0 and float(med[keys[1]]) < 4.0 * float(med[keys[0]]) + 1.0, "frame cost: %.2f ms for %d modules vs %.2f ms for %d (%dx the modules)" % [med[keys[1]], keys[1], med[keys[0]], keys[0], keys[1] / keys[0]])
 
 	# ---- killing hundreds of modules in one frame does not stall
-	var big := Ship.new()
+	var big := Ship.create()
 	big.setup(_big(120.0, 2000, 990), 0)
 	var tk := Time.get_ticks_usec()
 	var n_kill := 0
@@ -233,3 +233,11 @@ func _initialize() -> void:
 	big.free()
 	print("FAILS: %d" % fails)
 	quit(1 if fails > 0 else 0)
+
+
+## Every node below `root` (the ship scene has category nodes now: Modules, Turrets, Flames, Batches, Beacon).
+func _count_nodes(top: Node) -> int:
+	var total := 0
+	for child in top.get_children():
+		total += 1 + _count_nodes(child)
+	return total

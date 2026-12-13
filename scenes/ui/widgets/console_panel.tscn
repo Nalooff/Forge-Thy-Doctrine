@@ -1,0 +1,14 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/widgets/console_panel.gd" id="1_panel"]
+
+[node name="ConsolePanel" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("1_panel")
+
+[node name="Body" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 0
+theme_override_constants/separation = 3

@@ -24,7 +24,7 @@ func _initialize() -> void:
 	for cfg in [["11 modules", 1.0, 0, 0], ["211 modules", 20.0, 120, 80], ["511 modules", 55.0, 300, 200], ["3,000 modules", 120.0, 2000, 990], ["8,000 modules", 250.0, 5500, 2490]]:
 		var bp: Dictionary = big_ship(cfg[1], cfg[2], cfg[3])
 		var t0 := Time.get_ticks_usec()
-		var sh := Ship.new()
+		var sh := Ship.create()
 		sh.setup(bp, 0)
 		var setup_ms := (Time.get_ticks_usec() - t0) / 1000.0
 		get_root().add_child(sh)
@@ -43,7 +43,7 @@ func _initialize() -> void:
 		for m in sh.mods:
 			if not m["alive"]:
 				dead += 1
-		print("%-14s %5d modules, %6.0f m long | setup %7.1f ms | physics frame median %5.2f ms, worst %5.2f ms (budget 16.7) | %d scene nodes" % [cfg[0], sh.mods.size(), float(sh.stats["longest"]), setup_ms, per_frame, worst, sh.get_child_count()])
+		print("%-14s %5d modules, %6.0f m long | setup %7.1f ms | physics frame median %5.2f ms, worst %5.2f ms (budget 16.7) | %d scene nodes" % [cfg[0], sh.mods.size(), float(sh.stats["longest"]), setup_ms, per_frame, worst, sh.find_children("*", "", true, false).size()])
 		sh.queue_free()
 		await process_frame
 	quit()

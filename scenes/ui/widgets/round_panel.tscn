@@ -1,0 +1,20 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/widgets/round_panel.gd" id="1_round"]
+
+[node name="RoundPanel" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("1_round")
+
+[node name="Body" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+
+[node name="Full" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2

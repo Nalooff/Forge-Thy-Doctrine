@@ -1,0 +1,52 @@
+[gd_scene load_steps=1 format=3]
+
+
+[node name="SubPower" type="VBoxContainer"]
+size_flags_vertical = 3
+theme_override_constants/separation = 3
+
+[node name="SwitchRow" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Switch_Thrusters" type="CheckButton" parent="SwitchRow"]
+layout_mode = 2
+focus_mode = 0
+text = "thrusters"
+theme_override_font_sizes/font_size = 10
+metadata/switch = "thrusters"
+
+[node name="Switch_Weapons" type="CheckButton" parent="SwitchRow"]
+layout_mode = 2
+focus_mode = 0
+text = "weapons"
+theme_override_font_sizes/font_size = 10
+metadata/switch = "weapons"
+
+[node name="Switch_Radar" type="CheckButton" parent="SwitchRow"]
+layout_mode = 2
+focus_mode = 0
+text = "radar"
+theme_override_font_sizes/font_size = 10
+metadata/switch = "radar"
+
+[node name="Switch_Gyro" type="CheckButton" parent="SwitchRow"]
+layout_mode = 2
+focus_mode = 0
+text = "gyro"
+theme_override_font_sizes/font_size = 10
+metadata/switch = "gyro"
+
+[node name="PowerHint" type="Label" parent="."]
+layout_mode = 2
+text = "Power goes to the modules closest to a Generator first."
+theme_override_font_sizes/font_size = 10
+
+[node name="SubText" type="RichTextLabel" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 120)
+size_flags_vertical = 3
+theme_override_font_sizes/normal_font_size = 11
+theme_override_font_sizes/bold_font_size = 11
+bbcode_enabled = true

@@ -145,6 +145,37 @@ static func lead_point(origin: Vector3, speed: float, tpos: Vector3, tvel: Vecto
 
 
 # ------------------------------------------------------------------ construction
+const SCENE := "res://scenes/ship/ship.tscn"
+const FLAME_SCENE := "res://scenes/ship/flame.tscn"
+const BARREL_SCENE := "res://scenes/ship/barrel.tscn"
+const MODULE_BOX_SCENE := "res://scenes/ship/module_box.tscn"
+
+static var _scenes := {}
+
+
+## A ship is always built from its scene (hull mesh, module / turret / flame / batch category nodes, beacon).
+static func create() -> Ship:
+	return _cached(SCENE).instantiate() as Ship
+
+
+static func _cached(path: String) -> PackedScene:
+	if not _scenes.has(path):
+		_scenes[path] = load(path)
+	return _scenes[path]
+
+
+func _scene_flame() -> PackedScene:
+	return _cached(FLAME_SCENE)
+
+
+func _scene_barrel() -> PackedScene:
+	return _cached(BARREL_SCENE)
+
+
+func _scene_module_box() -> PackedScene:
+	return _cached(MODULE_BOX_SCENE)
+
+
 func setup(blueprint: Dictionary, p_team: int) -> void:
 	bp = blueprint.duplicate(true)
 	team = p_team
@@ -179,14 +210,10 @@ func setup(blueprint: Dictionary, p_team: int) -> void:
 		sh.points = pts
 		cs.shape = sh
 		add_child(cs)
-	hull_mat = StandardMaterial3D.new()
+	hull_mi = $HullMesh
+	hull_mat = hull_mi.material_override as StandardMaterial3D
 	hull_mat.albedo_color = ShipData.col(bp["color"])
-	hull_mat.metallic = 0.6
-	hull_mat.roughness = 0.45
-	hull_mi = MeshInstance3D.new()
 	hull_mi.mesh = ShipData.build_hull_mesh(bp["rings"])
-	hull_mi.material_override = hull_mat
-	add_child(hull_mi)
 	for m in bp["modules"]:
 		_make_module(m)
 	for m in mods:
@@ -285,43 +312,29 @@ func _make_module(m: Dictionary) -> void:
 			mat.albedo_color = Color(0.25, 0.25, 0.28)
 			rm["node"] = _box_node(rm["pos"], rm["size"], mat)
 			var half: float = (rm["size"] as Vector3)[ShipData.DIR_AXIS[int(m["dir"])]] * 0.5
-			var fl := Node3D.new()
-			var fm := MeshInstance3D.new()
-			var cm := CylinderMesh.new()
-			cm.height = 1.0
-			cm.top_radius = 0.0
-			cm.bottom_radius = minf((rm["size"] as Vector3).x, (rm["size"] as Vector3).y) * 0.4
-			fm.mesh = cm
-			fm.position = Vector3(0, 0.5, 0)
-			var fmat := StandardMaterial3D.new()
-			fmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			fmat.albedo_color = Color(1.0, 0.65, 0.25)
-			fm.material_override = fmat
-			fm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			fl.add_child(fm)
+			var fl: Node3D = _scene_flame().instantiate()
+			var cone := fl.get_node("Cone") as MeshInstance3D
+			(cone.mesh as CylinderMesh).bottom_radius = minf((rm["size"] as Vector3).x, (rm["size"] as Vector3).y) * 0.4
 			fl.position = rm["pos"] - dv * half
 			fl.basis = Basis(Quaternion(Vector3.UP, -dv))
 			fl.scale = Vector3(1, 0.01, 1)
-			add_child(fl)
+			$Flames.add_child(fl)
 			rm["flame"] = fl
 		"turret_bay":
 			mat.albedo_color = Color(0.3, 0.3, 0.34)
 			rm["node"] = _box_node(rm["pos"], rm["size"], mat)
 		"barrel":
-			var pivot := Node3D.new()
+			var pivot: Node3D = _scene_barrel().instantiate()
 			pivot.position = rm["pos"]
-			var mi := MeshInstance3D.new()
-			var cyl := CylinderMesh.new()
+			var tube := pivot.get_node("Tube") as MeshInstance3D
+			var cyl := tube.mesh as CylinderMesh
 			var dims := ShipData.barrel_dims(m)
 			cyl.height = dims.x
 			cyl.top_radius = dims.y * 0.5
 			cyl.bottom_radius = dims.y * 0.5
-			mi.mesh = cyl
-			mi.rotate_x(PI * 0.5)
 			mat.albedo_color = Color(0.7, 0.72, 0.78)
-			mi.material_override = mat
-			pivot.add_child(mi)
-			add_child(pivot)
+			tube.material_override = mat
+			$Turrets.add_child(pivot)
 			rm["pivot"] = pivot
 			rm["node"] = pivot
 			_aim_pivot(rm)
@@ -361,7 +374,7 @@ func _make_mm(mesh: Mesh, n: int, mat: Material) -> MultiMesh:
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	mmi.material_override = mat
-	add_child(mmi)
+	$Batches.add_child(mmi)
 	_mmis.append(mmi)
 	return mm
 
@@ -419,14 +432,12 @@ func _build_batches() -> void:
 			(_flames_dir[int(t["dir"])] as Array).append(t)
 
 
-func _box_node(pos: Vector3, size: Vector3, mat: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	mi.mesh = bm
+func _box_node(pos: Vector3, box_size: Vector3, mat: Material) -> MeshInstance3D:
+	var mi: MeshInstance3D = _scene_module_box().instantiate()
+	(mi.mesh as BoxMesh).size = box_size
 	mi.material_override = mat
 	mi.position = pos
-	add_child(mi)
+	$Modules.add_child(mi)
 	return mi
 
 
@@ -497,23 +508,14 @@ func _build_lod() -> void:
 		hull_mi.visibility_range_end = L * 900.0
 		hull_mi.visibility_range_end_margin = L * 120.0
 		hull_mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-	var sh := Shader.new()
-	sh.code = "shader_type spatial;\nrender_mode unshaded, blend_add, depth_draw_never, cull_disabled;\nuniform float size = 10.0;\nuniform float px = 0.006;\nuniform vec4 col : source_color = vec4(1.0);\nvarying vec2 uv;\nvoid vertex() {\n\tfloat d = length((MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz);\n\tfloat s = max(size, d * px);\n\tMODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);\n\tVERTEX *= s;\n\tuv = UV * 2.0 - 1.0;\n}\nvoid fragment() {\n\tfloat a = clamp(1.0 - length(uv), 0.0, 1.0);\n\tALBEDO = col.rgb * (0.4 + a);\n\tALPHA = a * a;\n}\n"
-	var mat := ShaderMaterial.new()
-	mat.shader = sh
-	mat.set_shader_parameter("size", L * 0.6)
-	mat.set_shader_parameter("col", (TEAM_COLORS[team % TEAM_COLORS.size()] as Color).lightened(0.3))
-	var q := QuadMesh.new()
-	q.size = Vector2.ONE
-	_beacon = MeshInstance3D.new()
-	_beacon.mesh = q
-	_beacon.material_override = mat
-	_beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_beacon = $Beacon
+	var beacon_mat := _beacon.material_override as ShaderMaterial
+	beacon_mat.set_shader_parameter("size", L * 0.6)
+	beacon_mat.set_shader_parameter("col", (TEAM_COLORS[team % TEAM_COLORS.size()] as Color).lightened(0.3))
 	_beacon.extra_cull_margin = L * 10.0
 	_beacon.visibility_range_begin = L * 40.0
 	_beacon.visibility_range_begin_margin = L * 10.0
 	_beacon.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-	add_child(_beacon)
 
 
 # ------------------------------------------------------------------ spatial index (big ships)
@@ -973,8 +975,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	if wreck or dormant:
 		return
 	var dt := state.step
-	var basis := state.transform.basis
-	var inv := basis.inverse()
+	var ship_basis := state.transform.basis
+	var inv := ship_basis.inverse()
 	var v_loc := inv * state.linear_velocity
 	var w_loc := inv * state.angular_velocity
 	_ram_cd = maxf(0.0, _ram_cd - dt)
@@ -1034,7 +1036,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		if ang > 0.002:
 			var axis := f.cross(face)
 			if axis.length() < 1e-5:
-				axis = basis.y
+				axis = ship_basis.y
 			w_world = axis.normalized() * minf(ang * 2.5, w_max)
 		alpha_des = ((inv * w_world) - w_loc) * 6.0
 	elif assist or auto or braking:
@@ -1064,10 +1066,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		var total := float(used[d]) * _thrust_force(d)
 		total += absf(rcs_f[a]) * float(_virt_rcs["frac"])
 		f_local[a] = total * sgn
-	state.apply_central_force(basis * f_local)
-	var inertia := state.inverse_inertia_tensor.inverse()
+	state.apply_central_force(ship_basis * f_local)
+	var inertia_tensor := state.inverse_inertia_tensor.inverse()
 	_gyro_frac = float(_virt_gyro["frac"])
-	state.apply_torque(inertia * (basis * alpha_des) * _gyro_frac)
+	state.apply_torque(inertia_tensor * (ship_basis * alpha_des) * _gyro_frac)
 
 	# ---- ramming: contact impulses damage the hull (GDD 6)
 	if _ram_cd <= 0.0:
@@ -1284,7 +1286,7 @@ func unit_can_hit(u: Dictionary, t: Ship) -> bool:
 
 ## World point a barrel should be pointed at (lead aiming when a target is locked).
 func _barrel_aim_world(m: Dictionary) -> Vector3:
-	var basis := global_transform.basis
+	var ship_basis := global_transform.basis
 	var origin := to_global(m["cur_pos"])
 	var ws: Dictionary = m["ws"]
 	var tgt = barrel_aim_target(m)
@@ -1294,13 +1296,13 @@ func _barrel_aim_world(m: Dictionary) -> Vector3:
 	var apt = cmd.get("aim_point", null)
 	if apt != null:
 		return apt
-	return origin + basis * (m["mount"] as Vector3) * 100.0
+	return origin + ship_basis * (m["mount"] as Vector3) * 100.0
 
 
 func _update_barrels(delta: float) -> void:
 	var controlled := alive and not cmd.is_empty()
-	var basis := global_transform.basis
-	var inv := basis.inverse()
+	var ship_basis := global_transform.basis
+	var inv := ship_basis.inverse()
 	# ---- Turret Bays slew as one body: the barrels touching them are carried along, so aiming stays consistent
 	for bay in _bays:
 		if not bay["alive"]:
@@ -1365,9 +1367,9 @@ func _update_barrels(delta: float) -> void:
 
 func _fire(m: Dictionary, tgt) -> void:
 	var ws: Dictionary = m["ws"]
-	var basis := global_transform.basis
+	var ship_basis := global_transform.basis
 	var aim: Vector3 = m["aim"]
-	var dir := (basis * aim).normalized()
+	var dir := (ship_basis * aim).normalized()
 	var from := to_global((m["cur_pos"] as Vector3) + aim * (float(m["len"]) * 0.5 + 0.3))
 	m["cool"] = float(ws["interval"])
 	_cooling.append(m)

@@ -9,7 +9,7 @@ const MAPS := [
 	{"name": "Titan sea (all classes)", "tier": 8},
 ]
 const TABS := ["Type", "Modifier", "Helper"]
-const TL_H := 62.0
+const CAMERA_VIEWS := [[0.0, -1.5], [0.0, 1.5], [PI * 0.5, 0.0], [-PI * 0.5, 0.0], [PI, 0.0], [0.0, 0.0], [0.8, -0.4]]   # yaw, pitch of the Camera menu entries
 const HELPERS := ["Ruler", "Frame view"]
 const MODES := {
 	"Hull": {"Type": ["Vertex", "Ring"], "Modifier": ["Mirror", "Soft select", "Thickness"], "Helper": HELPERS},
@@ -34,7 +34,7 @@ var drag_node := false
 var sel_bend := -1
 var sel_seg := -1
 var cor_from := -1
-var cor_root: Node3D
+@onready var cor_root: Node3D = %Corridors
 var mirror := true
 var soft := false
 var ring_mode := false
@@ -46,41 +46,40 @@ var budget := 600.0
 var map_idx := 0
 var undo_stack: Array = []
 var redo_stack: Array = []
-var cam: Camera3D
+@onready var cam: Camera3D = %Camera3D
 var cam_target := Vector3.ZERO
 var cam_yaw := 0.8
 var cam_pitch := -0.4
 var cam_dist := 40.0
-var hull_mi: MeshInstance3D
-var hull_mat: StandardMaterial3D
-var handle_root: Node3D
+@onready var hull_mi: MeshInstance3D = %HullMesh
+@onready var hull_mat: StandardMaterial3D = hull_mi.material_override
+@onready var handle_root: Node3D = %Handles
 var handles_shown := 0
-var mod_root: Node3D
-var line_mi: MeshInstance3D
-var line_mesh: ImmediateMesh
-var ui: CanvasLayer
-var tools: VBoxContainer
-var stats_lbl: RichTextLabel
-var hint: Label
-var status: Label
-var name_edit: LineEdit
+@onready var mod_root: Node3D = %Modules
+@onready var line_mi: MeshInstance3D = %Guides
+@onready var line_mesh: ImmediateMesh = line_mi.mesh
+@onready var tools: VBoxContainer = %Tools
+@onready var stats_lbl: RichTextLabel = %StatsLabel
+@onready var hint: Label = %Hint
+@onready var status: Label = %Status
+@onready var name_edit: LineEdit = %NameEdit
 var tab := "Type"
 var tab_sel := {}           # "Step|Tab" -> chosen option index
 var mode_btns := {}
 var mode_opts := {}
-var left_panel: PanelContainer
-var left_title: Label
-var legal_lbl: Label
-var tl: Timeline
+@onready var left_panel: PanelContainer = %LeftPanel
+@onready var left_title: Label = %LeftTitle
+@onready var legal_lbl: Label = %LegalLabel
+@onready var tl: Timeline = %Timeline
 var ortho := false
 var show_ruler := false
-var load_ov: ColorRect
-var load_list: ItemList
-var load_name: Label
-var load_scope: OptionButton
-var load_new: Button
-var load_mod: Button
-var file_dlg: FileDialog
+@onready var load_ov: ColorRect = %LoadOverlay
+@onready var load_list: ItemList = %LoadList
+@onready var load_name: Label = %LoadName
+@onready var load_scope: OptionButton = %LoadScope
+@onready var load_new: Button = %LoadNew
+@onready var load_mod: Button = %LoadMod
+@onready var file_dlg: FileDialog = %FileDialog
 var _fd_action := ""
 var mod_list: ItemList
 var issues: Array = []
@@ -102,8 +101,7 @@ var _ship_cache: Array = []
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_build_world()
-	_build_ui()
+	_wire_ui()
 	if Game.editing_bp.is_empty():
 		bp = ShipData.new_blueprint("New Ship")
 	else:
@@ -126,46 +124,6 @@ func _after_load() -> void:
 	_frame_camera()
 	_set_step(step)
 	_changed(false)
-
-
-# ------------------------------------------------------------------ world
-func _build_world() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.03, 0.02, 0.02)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.62, 0.5, 0.44)
-	env.ambient_light_energy = 0.7
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-40, 30, 0)
-	add_child(sun)
-	cam = Camera3D.new()
-	add_child(cam)
-	hull_mat = StandardMaterial3D.new()
-	hull_mat.metallic = 0.4
-	hull_mat.roughness = 0.5
-	hull_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	hull_mi = MeshInstance3D.new()
-	hull_mi.material_override = hull_mat
-	add_child(hull_mi)
-	handle_root = Node3D.new()
-	add_child(handle_root)
-	mod_root = Node3D.new()
-	add_child(mod_root)
-	cor_root = Node3D.new()
-	add_child(cor_root)
-	line_mesh = ImmediateMesh.new()
-	line_mi = MeshInstance3D.new()
-	line_mi.mesh = line_mesh
-	var lm := StandardMaterial3D.new()
-	lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	lm.vertex_color_use_as_albedo = true
-	lm.no_depth_test = false
-	line_mi.material_override = lm
-	add_child(line_mi)
 
 
 func _frame_camera() -> void:
@@ -198,10 +156,6 @@ func _auto_snap() -> void:
 
 
 # ------------------------------------------------------------------ UI
-func _panel_style() -> StyleBoxFlat:
-	return UiStyle.panel()
-
-
 func _btn(text: String, parent: Control, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -219,58 +173,6 @@ func _lbl(text: String, parent: Control, size := 13) -> Label:
 	return l
 
 
-class Timeline extends Control:
-	signal picked(step_name: String)
-	var steps: Array = []
-	var active := ""
-	var font: Font
-
-	func _init() -> void:
-		font = UiStyle.display_font(900)
-
-	func set_active(s: String) -> void:
-		active = s
-		queue_redraw()
-
-	func _gui_input(ev: InputEvent) -> void:
-		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and steps.size() > 0:
-			var i := clampi(int(ev.position.x / (size.x / steps.size())), 0, steps.size() - 1)
-			picked.emit(steps[i])
-			accept_event()
-
-	func _draw() -> void:
-		var n := steps.size()
-		if n == 0:
-			return
-		var w := size.x / n
-		var h := size.y
-		var a := minf(h * 0.4, w * 0.25)
-		for i in n:
-			var x := i * w
-			var pts := PackedVector2Array([Vector2(x, 0), Vector2(x + w - a, 0), Vector2(x + w, h * 0.5), Vector2(x + w - a, h), Vector2(x, h)])
-			if i > 0:
-				pts.append(Vector2(x + a, h * 0.5))
-			var col := Color(0.93, 0.11, 0.14) if steps[i] == active else Color(1.0, 0.5, 0.15)
-			draw_colored_polygon(pts, col)
-			var outline := pts.duplicate()
-			outline.append(pts[0])
-			draw_polyline(outline, Color(0, 0, 0), 4.0)
-			var tx := x + (a if i > 0 else 14.0) + 6.0
-			draw_string(font, Vector2(tx, h * 0.5 + 9.0), steps[i], HORIZONTAL_ALIGNMENT_LEFT, w - a * 2.0, 26, Color(0.04, 0.02, 0.02))
-
-
-func _bar_box(parent: Control, ratio: float) -> HBoxContainer:
-	var pc := PanelContainer.new()
-	pc.add_theme_stylebox_override("panel", _panel_style())
-	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pc.size_flags_stretch_ratio = ratio
-	parent.add_child(pc)
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 6)
-	pc.add_child(hb)
-	return hb
-
-
 func _opt(items: Array, parent: Control, cb: Callable) -> OptionButton:
 	var ob := OptionButton.new()
 	ob.focus_mode = Control.FOCUS_NONE
@@ -281,214 +183,50 @@ func _opt(items: Array, parent: Control, cb: Callable) -> OptionButton:
 	return ob
 
 
-func _build_ui() -> void:
-	ui = CanvasLayer.new()
-	add_child(ui)
-	var root := Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.theme = UiStyle.editor_theme()
-	ui.add_child(root)
-
-	# ---- top bars (mock-up): row 1 = name/save/undo/redo/load | view settings | export/import
-	var top := VBoxContainer.new()
-	top.anchor_right = 1.0
-	top.offset_left = 6
-	top.offset_right = -6
-	top.offset_top = 6
-	top.add_theme_constant_override("separation", 4)
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(top)
-	var row1 := HBoxContainer.new()
-	row1.add_theme_constant_override("separation", 4)
-	top.add_child(row1)
-	var box_a := _bar_box(row1, 36.0)
-	_btn("< Menu", box_a, func(): Game.editing_bp = {}; Game.goto_scene("res://scenes/main_menu.tscn"))
-	_lbl("Name :", box_a)
-	name_edit = LineEdit.new()
-	name_edit.custom_minimum_size = Vector2(120, 0)
-	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_edit.text_changed.connect(func(t: String): bp["name"] = t; dirty_since_save = true)
-	box_a.add_child(name_edit)
-	_btn("Save", box_a, _save)
-	_btn("Undo", box_a, _undo)
-	_btn("Redo", box_a, _redo)
-	_btn("Load", box_a, _open_load)
-
-	var box_b := _bar_box(row1, 27.0)
-	_lbl("View settings", box_b, 12)
-	_opt(["Full", "X-ray", "Wireframe"], box_b, func(i: int): view_mode = i; _changed(false))
-	_opt(["Perspective", "Orthogonal"], box_b, func(i: int): ortho = (i == 1))
-	var cm := MenuButton.new()
-	cm.text = "Camera"
-	cm.flat = false
-	cm.focus_mode = Control.FOCUS_NONE
-	var views := [["Top", 0.0, -1.5], ["Bottom", 0.0, 1.5], ["Side right", PI * 0.5, 0.0], ["Side left", -PI * 0.5, 0.0],
-		["Front", PI, 0.0], ["Rear", 0.0, 0.0], ["Default 3/4", 0.8, -0.4]]
-	for i in views.size():
-		cm.get_popup().add_item(views[i][0], i)
-	cm.get_popup().id_pressed.connect(func(id: int): cam_yaw = views[id][1]; cam_pitch = views[id][2])
-	box_b.add_child(cm)
-
-	var box_c := _bar_box(row1, 37.0)
-	box_c.alignment = BoxContainer.ALIGNMENT_CENTER
-	_btn("Export", box_c, _export)
-	_btn("Import", box_c, _import)
-
-	# ---- row 2: Type / Modifier / Helper (button = show its tab on the left, dropdown = which one) | legal
-	var row2 := HBoxContainer.new()
-	row2.add_theme_constant_override("separation", 4)
-	top.add_child(row2)
-	var box_d := _bar_box(row2, 63.0)
-	for t in TABS:
-		var tt: String = t
-		var tb := Button.new()
-		tb.text = tt + " :"
-		tb.toggle_mode = true
-		tb.focus_mode = Control.FOCUS_NONE
-		tb.pressed.connect(func(): _pick_tab(tt))
-		box_d.add_child(tb)
-		mode_btns[tt] = tb
-		mode_opts[tt] = _opt([], box_d, func(i: int): _pick_mode(tt, i))
-		if tt != "Helper":
-			box_d.add_child(VSeparator.new())
-	var box_e := _bar_box(row2, 37.0)
-	box_e.alignment = BoxContainer.ALIGNMENT_CENTER
-	legal_lbl = _lbl("", box_e, 15)
-
-	# ---- left tools tab
-	left_panel = PanelContainer.new()
-	left_panel.add_theme_stylebox_override("panel", _panel_style())
-	left_panel.anchor_bottom = 1.0
-	left_panel.offset_left = 6
-	left_panel.offset_right = 300
-	left_panel.offset_top = 96
-	left_panel.offset_bottom = -(TL_H + 40)
-	root.add_child(left_panel)
-	var lv := VBoxContainer.new()
-	left_panel.add_child(lv)
-	left_title = _lbl("", lv, 15)
-	left_title.add_theme_color_override("font_color", Color(1.0, 0.6, 0.25))
-	var sc := ScrollContainer.new()
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	lv.add_child(sc)
-	tools = VBoxContainer.new()
-	tools.custom_minimum_size = Vector2(270, 0)
-	tools.add_theme_constant_override("separation", 4)
-	sc.add_child(tools)
-
-	# ---- right ship info panel
-	var rp := PanelContainer.new()
-	rp.add_theme_stylebox_override("panel", _panel_style())
-	rp.anchor_left = 1.0
-	rp.anchor_right = 1.0
-	rp.anchor_bottom = 1.0
-	rp.offset_left = -330
-	rp.offset_right = -6
-	rp.offset_top = 96
-	rp.offset_bottom = -(TL_H + 40)
-	root.add_child(rp)
-	var rv := VBoxContainer.new()
-	rp.add_child(rv)
-	var maprow := HBoxContainer.new()
-	rv.add_child(maprow)
-	var mp := OptionButton.new()
-	mp.focus_mode = Control.FOCUS_NONE
-	mp.clip_text = true
-	mp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for m in MAPS:
-		mp.add_item(m["name"])
-	mp.item_selected.connect(func(i: int): map_idx = i; _changed(false))
-	maprow.add_child(mp)
-	_lbl("pts", maprow)
-	var bsp := SpinBox.new()
-	bsp.min_value = 50
-	bsp.max_value = 100000
-	bsp.value = budget
-	bsp.step = 50
-	bsp.value_changed.connect(func(v: float): budget = v; _changed(false))
-	maprow.add_child(bsp)
-	stats_lbl = RichTextLabel.new()
-	stats_lbl.bbcode_enabled = true
-	stats_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stats_lbl.add_theme_font_size_override("normal_font_size", 17)
-	rv.add_child(stats_lbl)
-
-	# ---- bottom: status/hint line and the step timeline
-	hint = Label.new()
-	hint.anchor_top = 1.0
-	hint.anchor_bottom = 1.0
-	hint.anchor_right = 1.0
-	hint.offset_top = -(TL_H + 34)
-	hint.offset_left = 310
-	hint.offset_right = -340
-	hint.add_theme_font_size_override("font_size", 16)
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(hint)
-	status = Label.new()
-	status.anchor_top = 1.0
-	status.anchor_bottom = 1.0
-	status.offset_top = -(TL_H + 34)
-	status.offset_left = 10
-	status.add_theme_color_override("font_color", Color(1, 0.9, 0.5))
-	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(status)
-	tl = Timeline.new()
+## Connects the editor scene's controls (scenes/ship_editor.tscn) to this script.
+func _wire_ui() -> void:
+	%MenuButton.pressed.connect(func():
+		Game.editing_bp = {}
+		Game.goto_scene(Game.MAIN_MENU))
+	name_edit.text_changed.connect(func(t: String):
+		bp["name"] = t
+		dirty_since_save = true)
+	%SaveButton.pressed.connect(_save)
+	%UndoButton.pressed.connect(_undo)
+	%RedoButton.pressed.connect(_redo)
+	%LoadButton.pressed.connect(_open_load)
+	%ViewModeOption.item_selected.connect(func(i: int):
+		view_mode = i
+		_changed(false))
+	%ProjectionOption.item_selected.connect(func(i: int): ortho = (i == 1))
+	(%CameraMenu as MenuButton).get_popup().id_pressed.connect(func(id: int):
+		cam_yaw = CAMERA_VIEWS[id][0]
+		cam_pitch = CAMERA_VIEWS[id][1])
+	%ExportButton.pressed.connect(_export)
+	%ImportButton.pressed.connect(_import)
+	for tab_name in TABS:
+		var tab_key: String = tab_name
+		var tab_button: Button = get_node("%%%sButton" % tab_key)
+		tab_button.pressed.connect(func(): _pick_tab(tab_key))
+		mode_btns[tab_key] = tab_button
+		var tab_option: OptionButton = get_node("%%%sOption" % tab_key)
+		tab_option.item_selected.connect(func(i: int): _pick_mode(tab_key, i))
+		mode_opts[tab_key] = tab_option
+	(%MapOption as OptionButton).item_selected.connect(func(i: int):
+		map_idx = i
+		_changed(false))
+	var budget_spin: SpinBox = %BudgetSpin
+	budget_spin.value = budget
+	budget_spin.value_changed.connect(func(v: float):
+		budget = v
+		_changed(false))
 	tl.steps = STEPS
-	tl.anchor_top = 1.0
-	tl.anchor_bottom = 1.0
-	tl.anchor_right = 1.0
-	tl.offset_left = 6
-	tl.offset_right = -6
-	tl.offset_top = -(TL_H + 4)
-	tl.offset_bottom = -4
-	tl.mouse_filter = Control.MOUSE_FILTER_STOP
 	tl.picked.connect(_set_step)
-	root.add_child(tl)
-
-	# ---- Load popup
-	load_ov = ColorRect.new()
-	load_ov.color = Color(0, 0, 0, 0.55)
-	load_ov.set_anchors_preset(Control.PRESET_FULL_RECT)
-	load_ov.mouse_filter = Control.MOUSE_FILTER_STOP
-	load_ov.visible = false
-	root.add_child(load_ov)
-	var cc := CenterContainer.new()
-	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
-	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	load_ov.add_child(cc)
-	var lpan := PanelContainer.new()
-	lpan.add_theme_stylebox_override("panel", _panel_style())
-	lpan.custom_minimum_size = Vector2(940, 500)
-	cc.add_child(lpan)
-	var lbox := VBoxContainer.new()
-	lpan.add_child(lbox)
-	_lbl("LOAD A SHIP", lbox, 16).add_theme_color_override("font_color", Color(1.0, 0.6, 0.25))
-	load_list = ItemList.new()
-	load_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	load_list.item_selected.connect(_on_load_selected)
-	lbox.add_child(load_list)
-	var bb := HBoxContainer.new()
-	lbox.add_child(bb)
-	load_name = _lbl("(select a ship)", bb, 14)
-	load_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	load_name.clip_text = true
-	_lbl("Copy:", bb, 12)
-	load_scope = _opt(["Everything", "Hull + modules", "Hull only"], bb, func(_i: int): pass)
-	load_new = _btn("Load as new ship (prefab)", bb, func(): _load_pick(true))
-	load_new.tooltip_text = "Starts a new ship from this prefab. Save adds a new ship; the prefab is not changed."
-	load_mod = _btn("Modify this ship", bb, func(): _load_pick(false))
-	load_mod.tooltip_text = "Edits this ship. Save overwrites it."
-	load_new.disabled = true
-	load_mod.disabled = true
-	_btn("Close", bb, func(): load_ov.visible = false)
-
-	file_dlg = FileDialog.new()
-	file_dlg.access = FileDialog.ACCESS_FILESYSTEM
-	file_dlg.use_native_dialog = true
-	file_dlg.filters = PackedStringArray(["*.json ; Forge Thy Doctrine ship"])
+	load_new.pressed.connect(func(): _load_pick(true))
+	load_mod.pressed.connect(func(): _load_pick(false))
+	%CloseLoad.pressed.connect(func(): load_ov.visible = false)
 	file_dlg.file_selected.connect(_on_file_picked)
-	add_child(file_dlg)
 	_refresh_ship_list()
 
 
@@ -498,7 +236,7 @@ func say(t: String) -> void:
 
 # ------------------------------------------------------------------ load / import / export
 func _refresh_ship_list() -> void:
-	_ship_cache = Game.all_ships()
+	_ship_cache = ShipLibrary.all_ships()
 	load_list.clear()
 	for s in _ship_cache:
 		load_list.add_item("%s   (%s)" % [s["name"], s["source"]])
@@ -539,7 +277,7 @@ func _load_pick(as_prefab: bool) -> void:
 			src["links"] = []
 	bp = ShipData.normalize(src)
 	if not as_prefab:
-		Game.set_last_ship(ent["name"], ent["source"], ent["path"])
+		ShipLibrary.set_last_ship(ent["name"], ent["source"], ent["path"])
 	load_ov.visible = false
 	_after_load()
 	if as_prefab:
@@ -577,7 +315,7 @@ func _on_file_picked(path: String) -> void:
 		f.store_string(JSON.stringify(bp, "\t"))
 		say("Exported to %s" % path)
 		return
-	var d := Game.load_ship_file(path)
+	var d := ShipLibrary.load_ship_file(path)
 	if d.is_empty():
 		say("Import failed: this is not a valid ship file.")
 		return
@@ -585,13 +323,13 @@ func _on_file_picked(path: String) -> void:
 		say("Import refused: this ship is not legal in this version of the game.")
 		return
 	var taken := {}
-	for s in Game.all_ships():
+	for s in ShipLibrary.all_ships():
 		taken[s["name"]] = true
 	var nm: String = d["name"]
 	while taken.has(nm):
 		nm += " (imported)"
 	d["name"] = nm
-	if Game.save_ship(d) == "":
+	if ShipLibrary.save_ship(d) == "":
 		say("Import failed: could not save the ship.")
 		return
 	_refresh_ship_list()
@@ -602,12 +340,12 @@ func _save() -> void:
 	if not issues.is_empty():
 		say("Cannot save: the ship must be fully legal (see the red items).")
 		return
-	var path := Game.save_ship(bp)
+	var path := ShipLibrary.save_ship(bp)
 	if path == "":
 		say("Save failed")
 		return
 	dirty_since_save = false
-	Game.set_last_ship(bp["name"], "user", path)
+	ShipLibrary.set_last_ship(bp["name"], "user", path)
 	_refresh_ship_list()
 	say("Saved to %s" % ProjectSettings.globalize_path(path))
 
@@ -736,9 +474,9 @@ func _tools_modifier(v: String) -> void:
 			_check("Soft selection (proportional)", soft, func(on: bool): soft = on)
 			_lbl("Moving a vertex drags its neighbours\nsmoothly along with it.", tools, 11)
 		"Thickness":
-			var tr := HBoxContainer.new()
-			tools.add_child(tr)
-			_lbl("Thickness (m)", tr, 12)
+			var toggle_row := HBoxContainer.new()
+			tools.add_child(toggle_row)
+			_lbl("Thickness (m)", toggle_row, 12)
 			var ts := HSlider.new()
 			ts.min_value = 0.02
 			ts.max_value = 1.5
@@ -746,7 +484,7 @@ func _tools_modifier(v: String) -> void:
 			ts.value = float(bp["thickness"])
 			ts.custom_minimum_size = Vector2(130, 18)
 			ts.value_changed.connect(func(x: float): if not _building_ui: _push_undo(); bp["thickness"] = x; _changed())
-			tr.add_child(ts)
+			toggle_row.add_child(ts)
 			_lbl("Thicker armor = tougher but heavier and\nmore expensive.", tools, 11)
 		"Auto-hull":
 			_tools_mod_autohull()
@@ -818,15 +556,15 @@ func _tools_hull_ring() -> void:
 
 
 func _tools_mod_type() -> void:
-	var tr := HBoxContainer.new()
-	tools.add_child(tr)
+	var toggle_row := HBoxContainer.new()
+	tools.add_child(toggle_row)
 	var tp := OptionButton.new()
 	tp.focus_mode = Control.FOCUS_NONE
 	var types: Array = ShipData.MODULES.keys()
 	for t in types:
 		tp.add_item(ShipData.MODULES[t]["label"])
-	tr.add_child(tp)
-	_btn("Add", tr, func(): _add_module(types[tp.selected]))
+	toggle_row.add_child(tp)
+	_btn("Add", toggle_row, func(): _add_module(types[tp.selected]))
 	mod_list = ItemList.new()
 	mod_list.custom_minimum_size = Vector2(250, 190)
 	mod_list.item_selected.connect(func(i: int): sel_mod = int(mod_list.get_item_metadata(i)); _build_tools(); _changed(false))
@@ -959,7 +697,7 @@ func _launch_test() -> void:
 		return
 	Game.editing_bp = bp
 	Game.session = {"mode": "sandbox", "ship": bp.duplicate(true), "return_scene": "res://scenes/ship_editor.tscn"}
-	Game.save_ship(bp, Game.DRAFTS)
+	ShipLibrary.save_ship(bp, ShipLibrary.DRAFTS)
 	Game.goto_scene("res://scenes/arena.tscn")
 
 
@@ -1245,7 +983,7 @@ func _process(delta: float) -> void:
 		dirty = false
 		_rebuild()
 	if dirty_since_save and fmod(_t, 4.0) < delta:
-		Game.save_ship(bp, Game.DRAFTS)
+		ShipLibrary.save_ship(bp, ShipLibrary.DRAFTS)
 
 
 func _rebuild() -> void:

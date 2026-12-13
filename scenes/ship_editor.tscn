@@ -1,6 +1,577 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=9 format=3]
 
-[ext_resource type="Script" path="res://scripts/editor/ship_editor.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/editor/ship_editor.gd" id="1_editor"]
+[ext_resource type="Theme" path="res://assets/ui/editor_theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://scripts/editor/timeline.gd" id="3_timeline"]
 
-[node name="ship_editor" type="Node3D"]
-script = ExtResource("1")
+[sub_resource type="Environment" id="Environment_editor"]
+background_mode = 1
+background_color = Color(0.03, 0.02, 0.02, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.5, 0.44, 1)
+ambient_light_energy = 0.7
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hull"]
+metallic = 0.4
+roughness = 0.5
+cull_mode = 2
+
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_guides"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_guides"]
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[node name="ShipEditor" type="Node3D"]
+script = ExtResource("1_editor")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_editor")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.321394, 0.383022, 0.000000, 0.766044, 0.642788, -0.500000, -0.556670, 0.663414, 0, 0, 0)
+
+[node name="Camera3D" type="Camera3D" parent="."]
+unique_name_in_owner = true
+
+[node name="HullMesh" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+material_override = SubResource("StandardMaterial3D_hull")
+
+[node name="Handles" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Modules" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Corridors" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Guides" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+material_override = SubResource("StandardMaterial3D_guides")
+mesh = SubResource("ImmediateMesh_guides")
+
+[node name="FileDialog" type="FileDialog" parent="."]
+unique_name_in_owner = true
+auto_translate_mode = 1
+access = 2
+filters = PackedStringArray("*.json ; Forge Thy Doctrine ship")
+use_native_dialog = true
+
+[node name="Ui" type="CanvasLayer" parent="."]
+
+[node name="Root" type="Control" parent="Ui"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+
+[node name="TopBars" type="VBoxContainer" parent="Ui/Root"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+
+[node name="Row1" type="HBoxContainer" parent="Ui/Root/TopBars"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+
+[node name="FileBar" type="PanelContainer" parent="Ui/Root/TopBars/Row1"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 36.0
+theme_type_variation = &"EditorPanel"
+
+
+[node name="Box" type="HBoxContainer" parent="Ui/Root/TopBars/Row1/FileBar"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+
+[node name="MenuButton" type="Button" parent="Ui/Root/TopBars/Row1/FileBar/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "< Menu"
+
+
+[node name="NameLabel" type="Label" parent="Ui/Root/TopBars/Row1/FileBar/Box"]
+layout_mode = 2
+text = "Name :"
+
+
+[node name="NameEdit" type="LineEdit" parent="Ui/Root/TopBars/Row1/FileBar/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+
+
+[node name="SaveButton" type="Button" parent="Ui/Root/TopBars/Row1/FileBar/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Save"
+
+
+[node name="UndoButton" type="Button" parent="Ui/Root/TopBars/Row1/FileBar/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Undo"
+
+
+[node name="RedoButton" type="Button" parent="Ui/Root/TopBars/Row1/FileBar/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Redo"
+
+
+[node name="LoadButton" type="Button" parent="Ui/Root/TopBars/Row1/FileBar/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Load"
+
+
+[node name="ViewBar" type="PanelContainer" parent="Ui/Root/TopBars/Row1"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 27.0
+theme_type_variation = &"EditorPanel"
+
+
+[node name="Box" type="HBoxContainer" parent="Ui/Root/TopBars/Row1/ViewBar"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+
+[node name="ViewLabel" type="Label" parent="Ui/Root/TopBars/Row1/ViewBar/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "View settings"
+
+
+[node name="ViewModeOption" type="OptionButton" parent="Ui/Root/TopBars/Row1/ViewBar/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+selected = 0
+item_count = 3
+popup/item_0/text = "Full"
+popup/item_0/id = 0
+popup/item_1/text = "X-ray"
+popup/item_1/id = 1
+popup/item_2/text = "Wireframe"
+popup/item_2/id = 2
+
+
+[node name="ProjectionOption" type="OptionButton" parent="Ui/Root/TopBars/Row1/ViewBar/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+selected = 0
+item_count = 2
+popup/item_0/text = "Perspective"
+popup/item_0/id = 0
+popup/item_1/text = "Orthogonal"
+popup/item_1/id = 1
+
+
+[node name="CameraMenu" type="MenuButton" parent="Ui/Root/TopBars/Row1/ViewBar/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Camera"
+item_count = 7
+popup/item_0/text = "Top"
+popup/item_0/id = 0
+popup/item_1/text = "Bottom"
+popup/item_1/id = 1
+popup/item_2/text = "Side right"
+popup/item_2/id = 2
+popup/item_3/text = "Side left"
+popup/item_3/id = 3
+popup/item_4/text = "Front"
+popup/item_4/id = 4
+popup/item_5/text = "Rear"
+popup/item_5/id = 5
+popup/item_6/text = "Default 3/4"
+popup/item_6/id = 6
+
+
+[node name="ExportBar" type="PanelContainer" parent="Ui/Root/TopBars/Row1"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 37.0
+theme_type_variation = &"EditorPanel"
+
+
+[node name="Box" type="HBoxContainer" parent="Ui/Root/TopBars/Row1/ExportBar"]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+
+[node name="ExportButton" type="Button" parent="Ui/Root/TopBars/Row1/ExportBar/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Export"
+
+
+[node name="ImportButton" type="Button" parent="Ui/Root/TopBars/Row1/ExportBar/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Import"
+
+
+[node name="Row2" type="HBoxContainer" parent="Ui/Root/TopBars"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+
+[node name="ModeBar" type="PanelContainer" parent="Ui/Root/TopBars/Row2"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 63.0
+theme_type_variation = &"EditorPanel"
+
+
+[node name="Box" type="HBoxContainer" parent="Ui/Root/TopBars/Row2/ModeBar"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+
+[node name="TypeButton" type="Button" parent="Ui/Root/TopBars/Row2/ModeBar/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+text = "Type :"
+
+
+[node name="TypeOption" type="OptionButton" parent="Ui/Root/TopBars/Row2/ModeBar/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+selected = 0
+item_count = 0
+
+
+[node name="SeparatorType" type="VSeparator" parent="Ui/Root/TopBars/Row2/ModeBar/Box"]
+layout_mode = 2
+
+
+[node name="ModifierButton" type="Button" parent="Ui/Root/TopBars/Row2/ModeBar/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+text = "Modifier :"
+
+
+[node name="ModifierOption" type="OptionButton" parent="Ui/Root/TopBars/Row2/ModeBar/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+selected = 0
+item_count = 0
+
+
+[node name="SeparatorModifier" type="VSeparator" parent="Ui/Root/TopBars/Row2/ModeBar/Box"]
+layout_mode = 2
+
+
+[node name="HelperButton" type="Button" parent="Ui/Root/TopBars/Row2/ModeBar/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+text = "Helper :"
+
+
+[node name="HelperOption" type="OptionButton" parent="Ui/Root/TopBars/Row2/ModeBar/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+selected = 0
+item_count = 0
+
+
+[node name="LegalBar" type="PanelContainer" parent="Ui/Root/TopBars/Row2"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 37.0
+theme_type_variation = &"EditorPanel"
+
+
+[node name="Box" type="HBoxContainer" parent="Ui/Root/TopBars/Row2/LegalBar"]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+
+[node name="LegalLabel" type="Label" parent="Ui/Root/TopBars/Row2/LegalBar/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+
+
+[node name="LeftPanel" type="PanelContainer" parent="Ui/Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 96.0
+offset_right = 300.0
+offset_bottom = -102.0
+grow_vertical = 2
+theme_type_variation = &"EditorPanel"
+
+
+[node name="Box" type="VBoxContainer" parent="Ui/Root/LeftPanel"]
+layout_mode = 2
+
+
+[node name="LeftTitle" type="Label" parent="Ui/Root/LeftPanel/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.6, 0.25, 1)
+theme_override_font_sizes/font_size = 19
+
+
+[node name="ToolsScroll" type="ScrollContainer" parent="Ui/Root/LeftPanel/Box"]
+layout_mode = 2
+size_flags_vertical = 3
+
+
+[node name="Tools" type="VBoxContainer" parent="Ui/Root/LeftPanel/Box/ToolsScroll"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(270, 0)
+layout_mode = 2
+theme_override_constants/separation = 4
+
+
+[node name="RightPanel" type="PanelContainer" parent="Ui/Root"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -330.0
+offset_top = 96.0
+offset_right = -6.0
+offset_bottom = -102.0
+grow_horizontal = 0
+grow_vertical = 2
+theme_type_variation = &"EditorPanel"
+
+
+[node name="Box" type="VBoxContainer" parent="Ui/Root/RightPanel"]
+layout_mode = 2
+
+
+[node name="MapRow" type="HBoxContainer" parent="Ui/Root/RightPanel/Box"]
+layout_mode = 2
+
+
+[node name="MapOption" type="OptionButton" parent="Ui/Root/RightPanel/Box/MapRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+size_flags_horizontal = 3
+clip_text = true
+selected = 0
+item_count = 3
+popup/item_0/text = "Skirmish map (up to Frigate)"
+popup/item_0/id = 0
+popup/item_1/text = "Fleet map (up to Cruiser)"
+popup/item_1/id = 1
+popup/item_2/text = "Titan sea (all classes)"
+popup/item_2/id = 2
+
+
+[node name="PointsLabel" type="Label" parent="Ui/Root/RightPanel/Box/MapRow"]
+layout_mode = 2
+text = "pts"
+
+
+[node name="BudgetSpin" type="SpinBox" parent="Ui/Root/RightPanel/Box/MapRow"]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = 50.0
+max_value = 100000.0
+step = 50.0
+value = 600.0
+
+
+[node name="StatsLabel" type="RichTextLabel" parent="Ui/Root/RightPanel/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/normal_font_size = 17
+bbcode_enabled = true
+
+
+[node name="Hint" type="Label" parent="Ui/Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 310.0
+offset_top = -96.0
+offset_right = -340.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_font_sizes/font_size = 16
+mouse_filter = 2
+
+
+[node name="Status" type="Label" parent="Ui/Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = -96.0
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
+mouse_filter = 2
+
+
+[node name="Timeline" type="Control" parent="Ui/Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = -66.0
+offset_right = -6.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 0
+script = ExtResource("3_timeline")
+
+
+[node name="LoadOverlay" type="ColorRect" parent="Ui/Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.55)
+
+
+[node name="Center" type="CenterContainer" parent="Ui/Root/LoadOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+
+[node name="LoadPanel" type="PanelContainer" parent="Ui/Root/LoadOverlay/Center"]
+custom_minimum_size = Vector2(940, 500)
+layout_mode = 2
+theme_type_variation = &"EditorPanel"
+
+
+[node name="Box" type="VBoxContainer" parent="Ui/Root/LoadOverlay/Center/LoadPanel"]
+layout_mode = 2
+
+
+[node name="LoadTitle" type="Label" parent="Ui/Root/LoadOverlay/Center/LoadPanel/Box"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.6, 0.25, 1)
+theme_override_font_sizes/font_size = 20
+text = "LOAD A SHIP"
+
+
+[node name="LoadList" type="ItemList" parent="Ui/Root/LoadOverlay/Center/LoadPanel/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+
+[node name="LoadButtons" type="HBoxContainer" parent="Ui/Root/LoadOverlay/Center/LoadPanel/Box"]
+layout_mode = 2
+
+
+[node name="LoadName" type="Label" parent="Ui/Root/LoadOverlay/Center/LoadPanel/Box/LoadButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "(select a ship)"
+clip_text = true
+
+
+[node name="CopyLabel" type="Label" parent="Ui/Root/LoadOverlay/Center/LoadPanel/Box/LoadButtons"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Copy:"
+
+
+[node name="LoadScope" type="OptionButton" parent="Ui/Root/LoadOverlay/Center/LoadPanel/Box/LoadButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+selected = 0
+item_count = 3
+popup/item_0/text = "Everything"
+popup/item_0/id = 0
+popup/item_1/text = "Hull + modules"
+popup/item_1/id = 1
+popup/item_2/text = "Hull only"
+popup/item_2/id = 2
+
+
+[node name="LoadNew" type="Button" parent="Ui/Root/LoadOverlay/Center/LoadPanel/Box/LoadButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Starts a new ship from this prefab. Save adds a new ship; the prefab is not changed."
+disabled = true
+text = "Load as new ship (prefab)"
+
+
+[node name="LoadMod" type="Button" parent="Ui/Root/LoadOverlay/Center/LoadPanel/Box/LoadButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Edits this ship. Save overwrites it."
+disabled = true
+text = "Modify this ship"
+
+
+[node name="CloseLoad" type="Button" parent="Ui/Root/LoadOverlay/Center/LoadPanel/Box/LoadButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Close"

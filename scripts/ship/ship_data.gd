@@ -516,12 +516,12 @@ static func engine_factor(bp: Dictionary, engine_id: int) -> float:
 	var e := get_module(bp, engine_id)
 	if e.is_empty():
 		return 0.0
-	var load := 0.0
+	var module_load := 0.0
 	for tid in linked_ids(bp, engine_id, "thruster"):
-		load += module_volume(get_module(bp, tid))
-	if load <= 0.0:
+		module_load += module_volume(get_module(bp, tid))
+	if module_load <= 0.0:
 		return 1.0
-	return clampf(float(module_stats(e)["capacity"]) / load, 0.0, 1.0)
+	return clampf(float(module_stats(e)["capacity"]) / module_load, 0.0, 1.0)
 
 
 static func class_tier(longest: float) -> int:

@@ -22,12 +22,7 @@ var map_pitch := -1.1
 
 
 func _ready() -> void:
-	cam = Camera3D.new()
-	cam.near = 0.1
-	cam.far = 40000.0
-	cam.fov = 70.0
-	add_child(cam)
-	cam.current = true
+	cam = %Camera3D
 
 
 func follow(s: Ship) -> void:

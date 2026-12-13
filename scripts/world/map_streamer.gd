@@ -273,18 +273,18 @@ static func chunk_objects(d: Dictionary, key: Vector4i) -> Array:
 						blocked = true
 				if blocked:
 					continue
-				var scale := Vector3(r * sa, r * sb, r * sc2)
-				var basis := rot
+				var blob_scale := Vector3(r * sa, r * sb, r * sc2)
+				var blob_basis := rot
 				match kind:
 					"shard":
-						scale = Vector3(r * 0.35, r * 1.6, r * 0.35)
+						blob_scale = Vector3(r * 0.35, r * 1.6, r * 0.35)
 					"monolith":
-						scale = Vector3(r * 0.35 * sa, r * 5.0, r * 0.35 * sc2)
-						basis = Basis(Vector3.UP, rng.f() * TAU)
+						blob_scale = Vector3(r * 0.35 * sa, r * 5.0, r * 0.35 * sc2)
+						blob_basis = Basis(Vector3.UP, rng.f() * TAU)
 					"wreck":
-						scale = Vector3(r * sa * 1.6, r * sb * 0.7, r * sc2 * 3.0)
+						blob_scale = Vector3(r * sa * 1.6, r * sb * 0.7, r * sc2 * 3.0)
 				var c: Color = f["color"]
-				out.append({"kind": kind, "pos": off, "scale": scale, "basis": basis, "color": Color(c.r * tint, c.g * tint, c.b * tint)})
+				out.append({"kind": kind, "pos": off, "scale": blob_scale, "basis": blob_basis, "color": Color(c.r * tint, c.g * tint, c.b * tint)})
 	return out
 
 
@@ -381,9 +381,9 @@ func pump(time_ms: float) -> void:
 		return
 	var t_start := Time.get_ticks_usec()
 	_mutex.lock()
-	var ready: Array = _done.keys()
+	var ready_keys: Array = _done.keys()
 	_mutex.unlock()
-	for key in ready:
+	for key in ready_keys:
 		_mutex.lock()
 		var res: Array = _done[key]
 		_done.erase(key)

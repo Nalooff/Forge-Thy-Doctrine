@@ -27,8 +27,8 @@ func run_all() -> void:
 	var blank := ShipData.new_blueprint("x")
 	check(not ShipData.validate(blank).is_empty(), "blank hull is not legal (needs commander post etc.)")
 	var d := Premades.dart()
-	var tmp: String = g.save_ship(d, "user://drafts")
-	var back: Dictionary = g.load_ship_file(tmp)
+	var tmp: String = get_root().get_node("ShipLibrary").save_ship(d, "user://drafts")
+	var back: Dictionary = get_root().get_node("ShipLibrary").load_ship_file(tmp)
 	check(not back.is_empty() and back["modules"].size() == d["modules"].size() and ShipData.validate(back).is_empty(), "JSON save/load round trip stays legal")
 	check(typeof(back["modules"][0]["id"]) == TYPE_INT, "ids restored as int after JSON load")
 	var bad := Premades.dart()
@@ -42,7 +42,7 @@ func run_all() -> void:
 
 	# ---- flight
 	var w := new_world()
-	var s := Ship.new()
+	var s := Ship.create()
 	w.add_child(s)
 	s.setup(Premades.dart(), 0)
 	s.cmd = {"move": Vector3(0, 0, 1)}
@@ -72,8 +72,8 @@ func run_all() -> void:
 	s.revive()
 
 	# ---- damage and weapons
-	var a := Ship.new()
-	var b := Ship.new()
+	var a := Ship.create()
+	var b := Ship.create()
 	w.add_child(a)
 	w.add_child(b)
 	a.setup(Premades.dart(), 0)
@@ -105,7 +105,7 @@ func run_all() -> void:
 	# turret bay: rotates the touching barrels with it, turret control barrels stay fixed
 	var lb := Premades.lance()
 	check(ShipData.validate(lb).is_empty(), "turret-bay ship is legal")
-	var lx := Ship.new()
+	var lx := Ship.create()
 	w.add_child(lx)
 	lx.setup(lb, 0)
 	lx.global_position = Vector3(-300, 0, 0)
@@ -117,7 +117,7 @@ func run_all() -> void:
 	var b0: Dictionary = lx.mods_of("barrel")[0]
 	check((b0["aim"] as Vector3).angle_to(Vector3(0, 0, -1)) > 0.3, "turret bay turns its barrel toward the aim point")
 	var dd := Premades.dart()
-	var dx := Ship.new()
+	var dx := Ship.create()
 	w.add_child(dx)
 	dx.setup(dd, 0)
 	dx.global_position = Vector3(-500, 0, 0)
@@ -135,7 +135,7 @@ func run_all() -> void:
 	ShipData.get_module(badbp, far)["pos"] = [4.0, 0.0, -6.0]
 	check(not ShipData.validate(badbp).is_empty(), "barrel that no longer touches its turret bay is rejected")
 	# commander post death = ship death
-	var c := Ship.new()
+	var c := Ship.create()
 	w.add_child(c)
 	c.setup(Premades.dart(), 0)
 	c.global_position = Vector3(300, 0, 0)

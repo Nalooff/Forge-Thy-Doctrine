@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[sub_resource type="BoxMesh" id="BoxMesh_module"]
+resource_local_to_scene = true
+
+[node name="ModuleBox" type="MeshInstance3D"]
+mesh = SubResource("BoxMesh_module")

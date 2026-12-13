@@ -1,3 +1,4 @@
 .godot/
 *.import
+!assets/fonts/*.import
 export_presets.cfg

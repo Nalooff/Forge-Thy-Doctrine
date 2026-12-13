@@ -128,7 +128,7 @@ func _initialize() -> void:
 
 	# ---- ships: LOD by the renderer, grid on demand, detail sleeps far from the camera
 	var src: GDScript = load("res://tests/bench_ship.gd")
-	var sh := Ship.new()
+	var sh := Ship.create()
 	sh.setup(src.new().big_ship(40.0, 320, 280), 0)
 	get_root().add_child(sh)
 	await physics_frame

@@ -1,0 +1,32 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/menu/options_form.gd" id="1_form"]
+
+[node name="OptionsForm" type="VBoxContainer"]
+script = ExtResource("1_form")
+
+[node name="AssistCheck" type="CheckButton" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Assisted flight by default"
+
+[node name="ShakeCheck" type="CheckButton" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Camera shake on hits"
+
+[node name="SensitivityRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="SensitivityRow"]
+layout_mode = 2
+text = "Mouse sensitivity (FP)"
+
+[node name="SensitivitySlider" type="HSlider" parent="SensitivityRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 20)
+layout_mode = 2
+min_value = 0.0005
+max_value = 0.006
+step = 0.0001
+value = 0.0022

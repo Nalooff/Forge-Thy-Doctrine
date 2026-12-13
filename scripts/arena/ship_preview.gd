@@ -107,10 +107,10 @@ var view := BASIC
 var expanded := false
 
 # 3D scene
-var vp: SubViewport
-var root3: Node3D
+@onready var vp: SubViewport = %SubViewport
+@onready var root3: Node3D = %Root3D
 var world: Node3D
-var cam: Camera3D
+@onready var cam: Camera3D = %Camera3D
 var items: Array = []        # one entry per module: node, fill, wire, materials, home / exploded / displayed position
 var sections: Array = []     # one entry per hull segment between two rings
 var by_item := {}
@@ -164,7 +164,7 @@ var _onion_seen := false
 
 # overlay controls
 var ui: Control
-var layer2d: Control
+@onready var layer2d: Control = %Overlay
 var bars: Array = []
 var btn_hull: Button
 var btn_expand: Button
@@ -175,41 +175,8 @@ var decks_label: Label
 
 
 # ================================================================== setup
-func _init() -> void:
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	clip_contents = true
-	custom_minimum_size = Vector2(108, 100)
-	var svc := SubViewportContainer.new()
-	svc.stretch = true
-	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	svc.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(svc)
-	vp = SubViewport.new()
-	vp.own_world_3d = true
-	vp.transparent_bg = true
-	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	svc.add_child(vp)
-	layer2d = Control.new()
-	layer2d.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer2d.set_anchors_preset(Control.PRESET_FULL_RECT)
+func _ready() -> void:
 	layer2d.draw.connect(_draw_overlay)
-	add_child(layer2d)
-	root3 = Node3D.new()
-	vp.add_child(root3)
-	var env := Environment.new()
-	env.background_mode = Environment.BG_CLEAR_COLOR
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.6, 0.55, 0.5)
-	env.ambient_light_energy = 0.8
-	var we := WorldEnvironment.new()
-	we.environment = env
-	root3.add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-35, 35, 0)
-	root3.add_child(sun)
-	cam = Camera3D.new()
-	cam.fov = 34.0
-	root3.add_child(cam)
 	_build_ui()
 
 
@@ -1096,8 +1063,8 @@ func pick_at(p: Vector2) -> Dictionary:
 			var lo := o - so
 			var tris: Array = sc["tris"]
 			for ti in range(tris.size()):
-				var tr: Array = tris[ti]
-				var hit2 = Geometry3D.ray_intersects_triangle(lo, d, tr[0], tr[1], tr[2])
+				var tri: Array = tris[ti]
+				var hit2 = Geometry3D.ray_intersects_triangle(lo, d, tri[0], tri[1], tri[2])
 				if hit2 == null:
 					continue
 				var gh: Vector3 = (hit2 as Vector3) + so
@@ -1106,7 +1073,7 @@ func pick_at(p: Vector2) -> Dictionary:
 				var t2 := o.distance_to(gh)
 				if t2 < best_ht:
 					best_ht = t2
-					var nrm: Vector3 = -((tr[1] as Vector3) - (tr[0] as Vector3)).cross((tr[2] as Vector3) - (tr[0] as Vector3))
+					var nrm: Vector3 = -((tri[1] as Vector3) - (tri[0] as Vector3)).cross((tri[2] as Vector3) - (tri[0] as Vector3))
 					best_hull = {"kind": "hull", "sec": int(sc["i"]), "tri": ti, "face": _face_name(nrm), "y": gh.y}
 	if best_id == -3 and not (hull_mode == 1 and best_ht < best_mt):
 		return best_node
@@ -1491,17 +1458,17 @@ func _build_controls() -> void:
 	bh.button_group = grp
 	_btn("Tags", b3, func(on: bool): labels[SYSTEMS] = on; layer2d.queue_redraw(), true, labels[SYSTEMS])
 	# top right: hull mode + expand
-	var tr := VBoxContainer.new()
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tr.anchor_left = 1.0
-	tr.anchor_right = 1.0
-	tr.offset_left = -62
-	tr.offset_right = -3
-	tr.offset_top = 3
-	tr.add_theme_constant_override("separation", 2)
-	ui.add_child(tr)
-	btn_hull = _btn("Hull: Glass", tr, func(): hull_mode = (hull_mode + 1) % HULL_MODES.size(); _apply_view(); refresh())
-	btn_expand = _btn("Expand", tr, func(): _toggle_expand())
+	var tool_row := VBoxContainer.new()
+	tool_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tool_row.anchor_left = 1.0
+	tool_row.anchor_right = 1.0
+	tool_row.offset_left = -62
+	tool_row.offset_right = -3
+	tool_row.offset_top = 3
+	tool_row.add_theme_constant_override("separation", 2)
+	ui.add_child(tool_row)
+	btn_hull = _btn("Hull: Glass", tool_row, func(): hull_mode = (hull_mode + 1) % HULL_MODES.size(); _apply_view(); refresh())
+	btn_expand = _btn("Expand", tool_row, func(): _toggle_expand())
 	# onion deck selector (right edge, under the buttons)
 	layer_box = VBoxContainer.new()
 	layer_box.mouse_filter = Control.MOUSE_FILTER_IGNORE

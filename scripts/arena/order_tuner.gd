@@ -38,9 +38,8 @@ var _im: ImmediateMesh
 
 
 func _ready() -> void:
-	_im = ImmediateMesh.new()
-	_mi = WaypointViz.make_instance(_im)
-	add_child(_mi)
+	_mi = $Lines
+	_im = _mi.mesh as ImmediateMesh
 
 
 # ------------------------------------------------------------------ start / end
@@ -68,11 +67,11 @@ func begin(k: String) -> void:
 	arena.hud.hide_sub()
 
 
-func _end(cancel: bool) -> void:
+func _end(aborted: bool) -> void:
 	active = false
 	step = ""
 	_reset_press()
-	if cancel:
+	if aborted:
 		arena.order = _prev_order
 		arena.order_p = _prev_p
 	if _im != null:

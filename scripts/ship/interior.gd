@@ -1182,16 +1182,16 @@ static func _default_doors(bp: Dictionary, c: Dictionary) -> Array:
 		var p0 := poly[0] if end_a else poly[nseg]
 		var p1 := poly[1] if end_a else poly[nseg - 1]
 		var dir := (p1 - p0)
-		var len := dir.length()
-		if len < 1e-4:
+		var dir_len := dir.length()
+		if dir_len < 1e-4:
 			continue
-		dir /= len
+		dir /= dir_len
 		var half := node_size(n) * 0.5
 		var tmax := INF
 		for ax in 3:
 			if absf(dir[ax]) > 1e-4:
 				tmax = minf(tmax, half[ax] / absf(dir[ax]))
-		var t := tmax / len
+		var t := tmax / dir_len
 		if t < 0.9:
 			doors.append([seg, t if end_a else 1.0 - t])
 	return doors

@@ -1,0 +1,37 @@
+[gd_scene load_steps=1 format=3]
+
+
+[node name="SubSensors" type="VBoxContainer"]
+size_flags_vertical = 3
+theme_override_constants/separation = 3
+
+[node name="ZoomRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="ZoomIn" type="Button" parent="ZoomRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Zoom +"
+theme_override_font_sizes/font_size = 10
+
+[node name="ZoomOut" type="Button" parent="ZoomRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Zoom -"
+theme_override_font_sizes/font_size = 10
+
+[node name="RangeHint" type="Label" parent="ZoomRow"]
+layout_mode = 2
+text = "Range is limited by the Radar Room (400 m without one)."
+theme_override_font_sizes/font_size = 10
+
+[node name="SubText" type="RichTextLabel" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 120)
+size_flags_vertical = 3
+theme_override_font_sizes/normal_font_size = 11
+theme_override_font_sizes/bold_font_size = 11
+bbcode_enabled = true

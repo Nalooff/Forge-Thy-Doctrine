@@ -1,0 +1,89 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/menu/freematch_form.gd" id="1_form"]
+[ext_resource type="Script" path="res://scripts/ui/menu/ship_option.gd" id="2_ship"]
+[ext_resource type="PackedScene" path="res://scenes/ui/menu/map_picker.tscn" id="3_picker"]
+
+[node name="FreematchForm" type="VBoxContainer"]
+script = ExtResource("1_form")
+
+[node name="Intro" type="Label" parent="."]
+layout_mode = 2
+text = "Choose your ship and the rules."
+autowrap_mode = 3
+
+[node name="ShipOption" type="OptionButton" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("2_ship")
+
+[node name="MapPicker" parent="." instance=ExtResource("3_picker")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="RuleOption" type="OptionButton" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+selected = 0
+item_count = 3
+popup/item_0/text = "Team Deathmatch (respawns)"
+popup/item_0/id = 0
+popup/item_1/text = "Team Elimination (one life)"
+popup/item_1/id = 1
+popup/item_2/text = "Deathmatch (free for all)"
+popup/item_2/id = 2
+
+[node name="AllyRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="AllyRow"]
+custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
+text = "Allied bots"
+
+[node name="AllySpin" type="SpinBox" parent="AllyRow"]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = 0.0
+max_value = 4.0
+value = 1.0
+
+[node name="EnemyRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="EnemyRow"]
+custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
+text = "Enemy bots / DM rivals"
+
+[node name="EnemySpin" type="SpinBox" parent="EnemyRow"]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = 1.0
+max_value = 7.0
+value = 2.0
+
+[node name="KillsRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="KillsRow"]
+custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
+text = "Kills to win"
+
+[node name="KillsSpin" type="SpinBox" parent="KillsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = 3.0
+max_value = 100.0
+value = 10.0
+
+[node name="Note" type="Label" parent="."]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "Design doc targets: TDM 100 kills, DM 30 kills."
+
+[node name="StartButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Start match"

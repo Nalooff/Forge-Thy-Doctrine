@@ -101,10 +101,10 @@ func _initialize() -> void:
 	ShipData.add_module(tall, "engine_room", Vector3(0, 3.2, 0), Vector3(2.4, 2, 2.4))
 	var ta := Interior.add_entrance(tall, 1, 2, 0.0, 0.0)
 	var tb := Interior.add_entrance(tall, 2, 2, 0.0, 0.0)
-	var tr := Interior.add_corridor(tall, int(ta["id"]), int(tb["id"]))
-	check(bool(tr["ok"]), "corridor between two decks (%s)" % str(tr.get("msg", "")))
-	if bool(tr["ok"]):
-		var inf := Interior.info(tall, Interior.corridor(tall, int(tr["id"])))
+	var corridor := Interior.add_corridor(tall, int(ta["id"]), int(tb["id"]))
+	check(bool(corridor["ok"]), "corridor between two decks (%s)" % str(corridor.get("msg", "")))
+	if bool(corridor["ok"]):
+		var inf := Interior.info(tall, Interior.corridor(tall, int(corridor["id"])))
 		var kinds: Array = inf["kinds"]
 		check(int(kinds[2]) + int(kinds[3]) >= 1, "the climb becomes stairs or a ladder (kinds %s)" % str(kinds))
 

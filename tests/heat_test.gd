@@ -54,7 +54,7 @@ func _initialize() -> void:
 	check(float(sl["heat_idle"]) < float(sl["heat_hard"]) and float(sa["heat_idle"]) < float(sa["heat_hard"]), "editor stats: hard use heats more than idle (Lance %d%% / %d%%, Anvil %d%% / %d%%)" % [sl["heat_idle"], sl["heat_hard"], sa["heat_idle"], sa["heat_hard"]])
 
 	# ---- per-module thermal factor
-	var sh := Ship.new()
+	var sh := Ship.create()
 	sh.setup(lance, 0)
 	var seen := {}
 	var in_range := true
@@ -65,7 +65,7 @@ func _initialize() -> void:
 			seen[snappedf(f, 0.001)] = true
 	check(in_range, "thermal factors stay within 0.75 .. 1.25")
 	check(seen.size() >= 2, "identical thrusters do not all run equally hot (%d different factors)" % seen.size())
-	var sh2 := Ship.new()
+	var sh2 := Ship.create()
 	sh2.setup(lance, 0)
 	var same := true
 	for i in range(sh.mods.size()):

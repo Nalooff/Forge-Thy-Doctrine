@@ -1,9 +1,9 @@
 extends SceneTree
 func _init() -> void:
-	var root := Node3D.new()
-	get_root().add_child(root)
-	var s := Ship.new()
-	root.add_child(s)
+	var scene_root := Node3D.new()
+	get_root().add_child(scene_root)
+	var s := Ship.create()
+	scene_root.add_child(s)
 	s.setup(Premades.dart(), 0)
 	s.cmd = {"move": Vector3(0, 0, 1), "rot": Vector3.ZERO}
 	for i in 120:

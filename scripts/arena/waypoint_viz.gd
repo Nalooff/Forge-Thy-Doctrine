@@ -15,9 +15,8 @@ const DIM := Color(1.0, 0.7, 0.2, 0.4)
 
 
 func _ready() -> void:
-	im = ImmediateMesh.new()
-	mi = make_instance(im)
-	add_child(mi)
+	mi = $Lines
+	im = mi.mesh as ImmediateMesh
 
 
 static func make_instance(mesh: ImmediateMesh) -> MeshInstance3D:
@@ -98,14 +97,14 @@ static func s_arrow(m: ImmediateMesh, from: Vector3, dir: Vector3, length: float
 		s_line(m, tip, tip - d * h * 2.0 + o * h, c)
 
 
-static func s_box(m: ImmediateMesh, center: Vector3, basis: Basis, size: Vector3, c: Color) -> void:
+static func s_box(m: ImmediateMesh, center: Vector3, box_basis: Basis, size: Vector3, c: Color) -> void:
 	var h := size * 0.5
 	var pts: Array = []
 	for i in 8:
 		var sx := -1.0 if (i & 1) == 0 else 1.0
 		var sy := -1.0 if (i & 2) == 0 else 1.0
 		var sz := -1.0 if (i & 4) == 0 else 1.0
-		pts.append(center + basis * Vector3(h.x * sx, h.y * sy, h.z * sz))
+		pts.append(center + box_basis * Vector3(h.x * sx, h.y * sy, h.z * sz))
 	for i in 8:
 		for bit in [1, 2, 4]:
 			if (i & bit) == 0:

@@ -1,3 +1,4 @@
+class_name TacticalView
 extends Node3D
 ## Tactical view (M): a black scene, flat colour-coded silhouettes and the radar picture. Owned by the arena
 ## (preloaded, no class_name). While off it does not process and every change made to the scene is undone.
@@ -41,20 +42,7 @@ var _cols := PackedColorArray()
 func _ready() -> void:
 	add_to_group("no_shift")
 	set_process(false)
-	_im = ImmediateMesh.new()
-	var mi := MeshInstance3D.new()
-	mi.mesh = _im
-	mi.top_level = true
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.extra_cull_margin = 16384.0
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.no_depth_test = true
-	m.disable_fog = true
-	mi.material_override = m
-	add_child(mi)
+	_im = $Lines.mesh as ImmediateMesh
 
 
 func on_world_shifted(delta: Vector3) -> void:

@@ -1,0 +1,200 @@
+[gd_scene load_steps=1 format=3]
+
+
+[node name="SubMovement" type="VBoxContainer"]
+size_flags_vertical = 3
+theme_override_constants/separation = 3
+
+[node name="AssistCheck" type="CheckButton" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Assisted flight (X)"
+theme_override_font_sizes/font_size = 10
+
+[node name="OrdersHint" type="Label" parent="."]
+layout_mode = 2
+text = "Orders (most hide this panel and let you set them in the 3D view)"
+theme_override_font_sizes/font_size = 9
+
+[node name="OrderGrid" type="GridContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 3
+theme_override_constants/v_separation = 3
+columns = 3
+
+[node name="Order_Hold" type="Button" parent="OrderGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "Hold position"
+theme_override_font_sizes/font_size = 10
+custom_minimum_size = Vector2(120, 22)
+metadata/order = "hold"
+
+[node name="Order_Brake" type="Button" parent="OrderGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "Brake (Z)"
+theme_override_font_sizes/font_size = 10
+custom_minimum_size = Vector2(120, 22)
+metadata/order = "brake"
+
+[node name="Order_None" type="Button" parent="OrderGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "Manual control"
+theme_override_font_sizes/font_size = 10
+custom_minimum_size = Vector2(120, 22)
+metadata/order = "none"
+
+[node name="Order_Point" type="Button" parent="OrderGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "Drive to point"
+theme_override_font_sizes/font_size = 10
+custom_minimum_size = Vector2(120, 22)
+metadata/order = "point"
+
+[node name="Order_Chase" type="Button" parent="OrderGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "Drive to ship"
+theme_override_font_sizes/font_size = 10
+custom_minimum_size = Vector2(120, 22)
+metadata/order = "chase"
+
+[node name="Order_Orbit" type="Button" parent="OrderGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "Orbit"
+theme_override_font_sizes/font_size = 10
+custom_minimum_size = Vector2(120, 22)
+metadata/order = "orbit"
+
+[node name="Order_Lookat" type="Button" parent="OrderGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "Face"
+theme_override_font_sizes/font_size = 10
+custom_minimum_size = Vector2(120, 22)
+metadata/order = "lookat"
+
+[node name="Order_Follow" type="Button" parent="OrderGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "Follow offset"
+theme_override_font_sizes/font_size = 10
+custom_minimum_size = Vector2(120, 22)
+metadata/order = "follow"
+
+[node name="Order_Route" type="Button" parent="OrderGrid"]
+layout_mode = 2
+focus_mode = 0
+text = "Route"
+theme_override_font_sizes/font_size = 10
+custom_minimum_size = Vector2(120, 22)
+metadata/order = "route"
+
+[node name="FacingHint" type="Label" parent="."]
+layout_mode = 2
+text = "Facing while moving"
+theme_override_font_sizes/font_size = 9
+
+[node name="FacingRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="AutoFacing" type="Button" parent="FacingRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Auto (travel)"
+theme_override_font_sizes/font_size = 10
+
+[node name="LockHeading" type="Button" parent="FacingRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Lock heading"
+theme_override_font_sizes/font_size = 10
+
+[node name="LockDirection" type="Button" parent="FacingRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Lock direction"
+theme_override_font_sizes/font_size = 10
+
+[node name="FacePoint" type="Button" parent="FacingRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Face point"
+theme_override_font_sizes/font_size = 10
+
+[node name="SpeedRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="SpeedTitle" type="Label" parent="SpeedRow"]
+layout_mode = 2
+text = "Speed limiter"
+theme_override_font_sizes/font_size = 10
+
+[node name="SpeedValue" type="Label" parent="SpeedRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "150 m/s"
+theme_override_font_sizes/font_size = 10
+
+[node name="SpeedSlider" type="HSlider" parent="SpeedRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 16)
+layout_mode = 2
+min_value = 20.0
+max_value = 800.0
+value = 150.0
+
+[node name="ViewRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="ViewTitle" type="Label" parent="ViewRow"]
+layout_mode = 2
+text = "View"
+theme_override_font_sizes/font_size = 10
+
+[node name="StandardView" type="Button" parent="ViewRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Standard (V)"
+theme_override_font_sizes/font_size = 10
+
+[node name="TacticalMap" type="Button" parent="ViewRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Tactical map (M)"
+theme_override_font_sizes/font_size = 10
+
+[node name="CenterMap" type="Button" parent="ViewRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Center map"
+theme_override_font_sizes/font_size = 10
+
+[node name="GoToCursor" type="Button" parent="ViewRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Go to cursor (G)"
+theme_override_font_sizes/font_size = 10
+
+[node name="SubText" type="RichTextLabel" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+size_flags_vertical = 3
+theme_override_font_sizes/normal_font_size = 11
+theme_override_font_sizes/bold_font_size = 11
+bbcode_enabled = true

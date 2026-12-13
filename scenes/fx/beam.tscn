@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[sub_resource type="BoxMesh" id="BoxMesh_beam"]
+resource_local_to_scene = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_beam"]
+resource_local_to_scene = true
+transparency = 1
+shading_mode = 0
+
+[node name="Beam" type="MeshInstance3D"]
+material_override = SubResource("StandardMaterial3D_beam")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_beam")

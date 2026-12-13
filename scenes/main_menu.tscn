@@ -1,6 +1,157 @@
-[gd_scene load_steps=2 format=3 uid="uid://xb37jnqym841"]
+[gd_scene load_steps=11 format=3 uid="uid://2jwn8xv4i83n"]
 
-[ext_resource type="Script" uid="uid://cxen3w2bf7ho0" path="res://scripts/ui/main_menu.gd" id="1"]
+[ext_resource type="Script" uid="uid://cxen3w2bf7ho0" path="res://scripts/ui/main_menu.gd" id="1_menu"]
+[ext_resource type="Shader" uid="uid://bnnyxl7cwr0yy" path="res://assets/shaders/menu_sky.gdshader" id="2_sky"]
+[ext_resource type="Theme" uid="uid://dje2refe8wl0s" path="res://assets/ui/menu_theme.tres" id="3_theme"]
+[ext_resource type="Script" uid="uid://b86hhw8qcfak2" path="res://scripts/ui/menu/line_tree.gd" id="4_lines"]
+[ext_resource type="PackedScene" path="res://scenes/ui/menu/hull_preview.tscn" id="5_preview"]
+[ext_resource type="PackedScene" path="res://scenes/ui/widgets/console_panel.tscn" id="6_console"]
 
-[node name="main_menu" type="Node3D"]
-script = ExtResource("1")
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
+shader = ExtResource("2_sky")
+
+[sub_resource type="Sky" id="Sky_menu"]
+sky_material = SubResource("ShaderMaterial_sky")
+
+[sub_resource type="Environment" id="Environment_menu"]
+background_mode = 2
+sky = SubResource("Sky_menu")
+ambient_light_source = 2
+ambient_light_color = Color(0.4, 0.3, 0.28, 1)
+
+[sub_resource type="ButtonGroup" id="ButtonGroup_main"]
+
+[node name="MainMenu" type="Node3D"]
+script = ExtResource("1_menu")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_menu")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.819152, -0.286788, 0.496732, 0, 0.866025, 0.5, -0.573576, -0.409576, 0.709406, 0, 0, 0)
+light_color = Color(1, 0.8, 0.65, 1)
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 36)
+
+[node name="Ui" type="CanvasLayer" parent="."]
+
+[node name="Root" type="Control" parent="Ui"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("3_theme")
+
+[node name="Title" type="Label" parent="Ui/Root"]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 30.0
+offset_right = 760.0
+offset_bottom = 110.0
+theme_type_variation = &"MenuTitle"
+text = "Forge Thy Doctrine"
+
+[node name="Subtitle" type="Label" parent="Ui/Root"]
+layout_mode = 0
+offset_left = 330.0
+offset_top = 112.0
+offset_right = 700.0
+offset_bottom = 160.0
+theme_type_variation = &"MenuSubtitle"
+text = "Instrument of Ege"
+
+[node name="Lines" type="Control" parent="Ui/Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_lines")
+
+[node name="MainButtons" type="Control" parent="Ui/Root"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+
+[node name="MultiPlayer" type="Button" parent="Ui/Root/MainButtons"]
+layout_mode = 0
+offset_left = 70.0
+offset_top = 215.0
+offset_right = 340.0
+offset_bottom = 283.0
+focus_mode = 0
+theme_type_variation = &"MenuMainButton"
+toggle_mode = true
+button_group = SubResource("ButtonGroup_main")
+text = "Multi Player"
+
+[node name="SinglePlayer" type="Button" parent="Ui/Root/MainButtons"]
+layout_mode = 0
+offset_left = 70.0
+offset_top = 350.0
+offset_right = 340.0
+offset_bottom = 418.0
+focus_mode = 0
+theme_type_variation = &"MenuMainButton"
+toggle_mode = true
+button_group = SubResource("ButtonGroup_main")
+text = "Single Player"
+
+[node name="Creation" type="Button" parent="Ui/Root/MainButtons"]
+layout_mode = 0
+offset_left = 70.0
+offset_top = 485.0
+offset_right = 340.0
+offset_bottom = 553.0
+focus_mode = 0
+theme_type_variation = &"MenuMainButton"
+toggle_mode = true
+button_group = SubResource("ButtonGroup_main")
+text = "Creation"
+
+[node name="Other" type="Button" parent="Ui/Root/MainButtons"]
+layout_mode = 0
+offset_left = 70.0
+offset_top = 620.0
+offset_right = 340.0
+offset_bottom = 688.0
+focus_mode = 0
+theme_type_variation = &"MenuMainButton"
+toggle_mode = true
+button_group = SubResource("ButtonGroup_main")
+text = "Other"
+
+[node name="HullPreview" parent="Ui/Root" instance=ExtResource("5_preview")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 760.0
+offset_top = 60.0
+offset_right = 1540.0
+offset_bottom = 620.0
+
+[node name="DetailPanel" parent="Ui/Root" instance=ExtResource("6_console")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 780.0
+offset_top = 150.0
+offset_right = 1250.0
+offset_bottom = 590.0
+
+[node name="Options" type="Control" parent="Ui/Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

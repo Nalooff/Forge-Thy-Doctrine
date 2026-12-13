@@ -4,8 +4,6 @@ extends Node3D
 
 var mode := "sandbox"
 var player: Ship
-var rig: CamRig
-var hud: Hud
 var bots: Array = []
 var paused := false
 var free_cursor := false
@@ -26,20 +24,28 @@ var _dummy: Ship
 var _tutorial := false
 var waypoint := Vector3.ZERO
 var has_wp := false
-var viz: WaypointViz
-var tuner: OrderTuner
 var sel_weapons: Array = []   # ids of the selected weapon units (Turret Bays / fixed barrels)
 var order_p := {}          # parameters of the active order
 var facing := {"mode": "auto"}   # facing while moving: auto (travel), lock (fixed direction), point
 var _wp_drag := 0          # 0 none, 1 dragging on the XZ plane, 2 dragging altitude
-var ws: WorldSpace          # floating origin: absolute 64-bit positions, recentring
 var map_def: Dictionary = {}
-var streamer: MapStreamer
-var backdrop: FarBackdrop
-var sun: DirectionalLight3D
 var env: Environment
-const TacticalView = preload("res://scripts/arena/tactical_view.gd")
-var tactical: Node3D
+
+# the scene's nodes (scenes/arena.tscn)
+@onready var ws: WorldSpace = %WorldSpace          # floating origin: absolute 64-bit positions, recentring
+@onready var world_env: WorldEnvironment = %WorldEnvironment
+@onready var sun: DirectionalLight3D = %Sun
+@onready var streamer: MapStreamer = %MapStreamer
+@onready var backdrop: FarBackdrop = %FarBackdrop
+@onready var rig: CamRig = %CamRig
+@onready var tactical: TacticalView = %TacticalView
+@onready var viz: WaypointViz = %WaypointViz
+@onready var tuner: OrderTuner = %OrderTuner
+@onready var hud: Hud = %Hud
+# category nodes: every ship / round / effect is spawned under its own node
+@onready var ships_root: Node3D = %Ships
+@onready var projectiles_root: Node3D = %Projectiles
+@onready var effects_root: Node3D = %Effects
 var _map_t := 0.0
 var _far_t := 0.0
 var _edge_msg_t := 0.0
@@ -53,29 +59,17 @@ func _ready() -> void:
 	kill_limit = int(s.get("kill_limit", 30 if ruleset == "dm" else 10))
 	_tutorial = bool(s.get("tutorial", false))
 	map_def = MapDefs.get_def(String(s.get("map", MapDefs.DEFAULT_ID)))
-	ws = WorldSpace.new()
 	ws.root = self
-	add_child(ws)
 	# the game starts at the map's spawn point: on the big playgrounds that is far from the absolute origin
 	var spawn_abs: Array = map_def["spawn"]
 	ws.origin = Vec3D.make(spawn_abs[0], spawn_abs[1], spawn_abs[2])
 	ws.shifted.connect(_on_world_shifted)
 	_build_world()
-	rig = CamRig.new()
-	add_child(rig)
-	tactical = TacticalView.new()
 	tactical.arena = self
-	add_child(tactical)
 	rig.map_mode_changed.connect(tactical.set_active)
 	ws.shifted.connect(tactical.on_world_shifted)
-	viz = WaypointViz.new()
 	viz.arena = self
-	add_child(viz)
-	tuner = OrderTuner.new()
 	tuner.arena = self
-	add_child(tuner)
-	hud = Hud.new()
-	add_child(hud)
 	hud.setup(self)
 	if mode == "freematch":
 		_start_freematch()
@@ -91,52 +85,18 @@ func _ready() -> void:
 
 # ------------------------------------------------------------------ world
 func _build_world() -> void:
-	env = Environment.new()
-	env.background_mode = Environment.BG_SKY
-	var sky := Sky.new()
-	var sm := ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = """
-shader_type sky;
-uniform vec3 tint = vec3(0.004, 0.005, 0.011);
-float hash(vec3 p){ p = fract(p*0.3183099+.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-void sky(){
-	vec3 d = normalize(EYEDIR);
-	vec3 col = tint;
-	vec3 g = floor(d*520.0);
-	float h = hash(g);
-	col += vec3(step(0.9988, h) * (0.4 + 0.6*hash(g+7.1)));
-	COLOR = col;
-}
-"""
-	sm.shader = sh
+	env = world_env.environment
 	var msky: Dictionary = map_def["sky"]
 	var tc: Color = msky["tint"]
-	sm.set_shader_parameter("tint", Vector3(tc.r, tc.g, tc.b))
-	sky.sky_material = sm
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	((env.sky as Sky).sky_material as ShaderMaterial).set_shader_parameter("tint", Vector3(tc.r, tc.g, tc.b))
 	env.ambient_light_color = msky["ambient"]
-	env.ambient_light_energy = 0.6
 	if float(msky["fog"]) > 0.0:
 		env.fog_enabled = true
 		env.fog_density = float(msky["fog"])
 		env.fog_light_color = msky["fog_color"]
 		env.fog_sky_affect = 0.0
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.glow_enabled = true
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-	sun = DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-35, 40, 0)
 	sun.light_energy = float(msky["sun_energy"])
 	sun.light_color = msky["sun_color"]
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 1500.0
-	add_child(sun)
-	streamer = MapStreamer.new()
-	add_child(streamer)
 	streamer.setup(ws, map_def)
 
 
@@ -147,8 +107,6 @@ func _spawn_dist() -> float:
 
 ## Everything that needs the player and the camera to exist: first chunks, far bodies.
 func _init_map_content() -> void:
-	backdrop = FarBackdrop.new()
-	add_child(backdrop)
 	backdrop.setup(ws, map_def, rig.cam)
 	var focus := ws.abs_of(player) if player != null else ws.to_abs(Vector3.ZERO)
 	streamer.update(ws.to_abs(rig.cam.global_position), focus, 1, 40)   # the nearest chunks at once; the rest streams in
@@ -236,8 +194,8 @@ func _on_world_shifted(delta: Vector3) -> void:
 
 
 func _spawn_ship(bp: Dictionary, team: int, pos: Vector3, dir: Vector3) -> Ship:
-	var s := Ship.new()
-	add_child(s)
+	var s := Ship.create()
+	ships_root.add_child(s)
 	s.setup(bp, team)
 	var up := Vector3.UP if absf(dir.y) < 0.98 else Vector3.RIGHT
 	s.global_transform = Transform3D(Basis.looking_at(dir, up), pos)
@@ -249,7 +207,7 @@ func _spawn_ship(bp: Dictionary, team: int, pos: Vector3, dir: Vector3) -> Ship:
 func _spawn_player(pos: Vector3, dir: Vector3) -> void:
 	player = _spawn_ship(player_bp, 0, pos, dir)
 	player.is_player = true
-	player.assist = bool(Game.settings["assist"])
+	player.assist = bool(Settings.assist)
 	player.hit_report.connect(_on_player_hit)
 	rig.follow(player)
 	rig.first_person = false
@@ -326,7 +284,7 @@ func _on_player_hit(_s: Ship, r: Dictionary) -> void:
 		parts.append("%s -%d%s" % [mm["label"], int(mm["dmg"]), " (DESTROYED)" if mm["destroyed"] else ""])
 	hud.log_msg("[color=orange]%s[/color] pen %.2f vs armor %.2f -> %s | hull -%d | %s" % [r["kind"], r["pen"], r["armor"], "PENETRATED" if r["penetrated"] or r["kind"] == "missile" else "stopped", int(r["hull"]), ", ".join(parts) if not parts.is_empty() else "no module damage"])
 	hud.flash()
-	if Game.settings["shake"] and _t - _last_shake > 30.0:
+	if Settings.shake and _t - _last_shake > 30.0:
 		_last_shake = _t
 		rig.shake(0.25)
 
@@ -358,7 +316,7 @@ func _on_died(s: Ship, k: Ship) -> void:
 		_apply_mouse_mode()
 		if mode == "freematch" and not match_over and respawns:
 			respawn_t = 3.0 + float(s.stats["longest"]) / 10.0
-			hud.show_respawn(true, Game.all_ships())
+			hud.show_respawn(true, ShipLibrary.all_ships())
 	if mode == "freematch" and not match_over:
 		var killer_team := -1
 		if k != null and k.team != s.team:
@@ -394,7 +352,7 @@ func respawn_now() -> void:
 	if player != null and player.alive:
 		return
 	var idx := hud.respawn_pick.selected
-	var all: Array = Game.all_ships()
+	var all: Array = ShipLibrary.all_ships()
 	if idx >= 0 and idx < all.size():
 		player_bp = all[idx]["bp"]
 	if player != null and is_instance_valid(player):
@@ -765,7 +723,7 @@ func select_weapons(kind: String) -> void:
 	var out: Array = []
 	var ref := _weapon_ref_target()
 	var best_score := 0.0
-	var scores := {}
+	var pick_scores := {}
 	if kind == "best":
 		for u in units:
 			var sc := 0.0
@@ -773,7 +731,7 @@ func select_weapons(kind: String) -> void:
 				sc = float(u["dps"])
 				if ref != null and not player.unit_can_hit(u, ref):
 					sc = 0.0
-			scores[u["id"]] = sc
+			pick_scores[u["id"]] = sc
 			best_score = maxf(best_score, sc)
 	for u in units:
 		var pick := false
@@ -791,7 +749,7 @@ func select_weapons(kind: String) -> void:
 			"arc":
 				pick = ref != null and bool(u["online"]) and player.unit_can_hit(u, ref)
 			"best":
-				pick = best_score > 0.0 and float(scores[u["id"]]) >= best_score * 0.7
+				pick = best_score > 0.0 and float(pick_scores[u["id"]]) >= best_score * 0.7
 		if pick:
 			out.append(u["id"])
 	sel_weapons = out
@@ -801,20 +759,20 @@ func select_weapons(kind: String) -> void:
 
 
 ## Point the selected turrets at a ship ("ship"), back to the locked target ("main") or at the cursor ("cursor").
-func assign_weapons(t: Ship, mode: String) -> void:
+func assign_weapons(t: Ship, fire_mode: String) -> void:
 	var n := 0
 	for u in weapon_units():
 		if not sel_weapons.has(u["id"]):
 			continue
 		for bid in u["barrels"]:
 			var m: Dictionary = player.by_id[int(bid)]
-			m["tmode"] = mode
-			m["tgt"] = t if mode == "ship" else null
+			m["tmode"] = fire_mode
+			m["tgt"] = t if fire_mode == "ship" else null
 		n += 1
 	if n == 0:
 		hud.say("Select some turrets first", Color(1, 0.8, 0.3))
 		return
-	match mode:
+	match fire_mode:
 		"ship":
 			hud.say("%d turret(s) -> %s" % [n, t.name], Color(1.0, 0.8, 0.3))
 		"cursor":
@@ -976,11 +934,11 @@ func _test_shot() -> void:
 		return
 	var hit: Vector3 = res["position"]
 	var fake := {"size": [0.6, 0.6, 3.0], "dir": 0, "weapon": test_shot_weapon}
-	var ws := ShipData.weapon_stats(fake)
+	var shot_stats := ShipData.weapon_stats(fake)
 	if test_shot_weapon == "laser":
-		Projectile.fire_laser(self, null, ws, hit - d * 30.0, d)
+		Projectile.fire_laser(self, null, shot_stats, hit - d * 30.0, d)
 	else:
-		Projectile.spawn(self, null, ws, hit - d * 30.0, d, Vector3.ZERO, null)
+		Projectile.spawn(self, null, shot_stats, hit - d * 30.0, d, Vector3.ZERO, null)
 	hud.log_msg("[color=gray]Test %s round fired at your hull[/color]" % test_shot_weapon)
 
 
@@ -1100,7 +1058,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var mv := Vector3(Input.get_axis("strafe_left", "strafe_right"), Input.get_axis("thrust_down", "thrust_up"), Input.get_axis("thrust_back", "thrust_fwd"))
 	var rot := Vector3(Input.get_axis("pitch_down", "pitch_up"), Input.get_axis("yaw_right", "yaw_left"), Input.get_axis("roll_right", "roll_left"))
-	var k := float(Game.settings["mouse_sens"]) * 20.0
+	var k := float(Settings.mouse_sens) * 20.0
 	rot += Vector3(-_mouse.y * k, -_mouse.x * k, 0.0)
 	rot = Vector3(clampf(rot.x, -1, 1), clampf(rot.y, -1, 1), clampf(rot.z, -1, 1))
 	_mouse = Vector2.ZERO

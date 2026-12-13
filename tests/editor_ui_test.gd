@@ -59,11 +59,11 @@ func _initialize() -> void:
 	ed._fd_action = "export"
 	ed._on_file_picked("/tmp/export_test.json")
 	check(FileAccess.file_exists("/tmp/export_test.json"), "export writes the ship file")
-	var n0: int = g.all_ships().size()
+	var n0: int = get_root().get_node("ShipLibrary").all_ships().size()
 	ed._fd_action = "import"
 	ed._on_file_picked("/tmp/export_test.json")
-	check(g.all_ships().size() == n0 + 1, "import adds a ship (name clash gets a suffix)")
-	for s in g.all_ships():
+	check(get_root().get_node("ShipLibrary").all_ships().size() == n0 + 1, "import adds a ship (name clash gets a suffix)")
+	for s in get_root().get_node("ShipLibrary").all_ships():
 		if s["source"] == "user" and String(s["name"]).ends_with("(imported)"):
 			DirAccess.remove_absolute(s["path"])
 	ed._fd_action = "import"

@@ -1,0 +1,38 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/ship/ship.gd" id="1_ship"]
+[ext_resource type="Shader" path="res://assets/shaders/ship_beacon.gdshader" id="2_beacon"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hull"]
+resource_local_to_scene = true
+metallic = 0.6
+roughness = 0.45
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_beacon"]
+resource_local_to_scene = true
+shader = ExtResource("2_beacon")
+shader_parameter/size = 10.0
+shader_parameter/px = 0.006
+shader_parameter/col = Color(1, 1, 1, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_beacon"]
+size = Vector2(1, 1)
+
+[node name="Ship" type="RigidBody3D" groups=["ships"]]
+script = ExtResource("1_ship")
+
+[node name="HullMesh" type="MeshInstance3D" parent="."]
+material_override = SubResource("StandardMaterial3D_hull")
+
+[node name="Modules" type="Node3D" parent="."]
+
+[node name="Turrets" type="Node3D" parent="."]
+
+[node name="Flames" type="Node3D" parent="."]
+
+[node name="Batches" type="Node3D" parent="."]
+
+[node name="Beacon" type="MeshInstance3D" parent="."]
+material_override = SubResource("ShaderMaterial_beacon")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_beacon")

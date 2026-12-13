@@ -44,16 +44,24 @@ func shift(delta: Vector3) -> void:
 	rebases += 1
 	total_shift += delta.length()
 	if root != null:
-		for c in root.get_children():
-			if c is Ship:
-				var sh := c as Ship
-				if sh.dormant:
-					continue
-				var t := sh.global_transform
-				sh.global_transform = Transform3D(t.basis, t.origin - delta)   # takes effect at once for readers, and in the physics server
-			elif c is Node3D and not c.is_in_group("no_shift"):
-				(c as Node3D).global_position -= delta
+		_shift_children(root, delta)
 	shifted.emit(delta)
+
+
+## Moves every world object under `parent`. Category nodes (group "world_container": Ships, Projectiles, Effects)
+## stay put and their children move instead.
+func _shift_children(parent: Node, delta: Vector3) -> void:
+	for c in parent.get_children():
+		if c is Ship:
+			var sh := c as Ship
+			if sh.dormant:
+				continue
+			var t := sh.global_transform
+			sh.global_transform = Transform3D(t.basis, t.origin - delta)   # takes effect at once for readers, and in the physics server
+		elif c is Node3D and c.is_in_group("world_container"):
+			_shift_children(c, delta)
+		elif c is Node3D and not c.is_in_group("no_shift"):
+			(c as Node3D).global_position -= delta
 
 
 ## Call every physics frame with the focus position. True when the world was recentred.

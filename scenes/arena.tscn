@@ -1,6 +1,129 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=19 format=3]
 
-[ext_resource type="Script" path="res://scripts/arena/arena.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/arena/arena.gd" id="1_arena"]
+[ext_resource type="Script" path="res://scripts/world/world_space.gd" id="2_world"]
+[ext_resource type="Shader" path="res://assets/shaders/space_sky.gdshader" id="3_sky"]
+[ext_resource type="Script" path="res://scripts/world/map_streamer.gd" id="4_streamer"]
+[ext_resource type="Script" path="res://scripts/world/far_backdrop.gd" id="5_backdrop"]
+[ext_resource type="Script" path="res://scripts/arena/cam_rig.gd" id="6_rig"]
+[ext_resource type="Script" path="res://scripts/arena/tactical_view.gd" id="7_tactical"]
+[ext_resource type="Script" path="res://scripts/arena/waypoint_viz.gd" id="8_viz"]
+[ext_resource type="Script" path="res://scripts/arena/order_tuner.gd" id="9_tuner"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="10_hud"]
 
-[node name="arena" type="Node3D"]
-script = ExtResource("1")
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
+resource_local_to_scene = true
+shader = ExtResource("3_sky")
+shader_parameter/tint = Vector3(0.004, 0.005, 0.011)
+
+[sub_resource type="Sky" id="Sky_space"]
+sky_material = SubResource("ShaderMaterial_sky")
+
+[sub_resource type="Environment" id="Environment_space"]
+resource_local_to_scene = true
+background_mode = 2
+sky = SubResource("Sky_space")
+ambient_light_source = 2
+ambient_light_energy = 0.6
+tonemap_mode = 2
+glow_enabled = true
+
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_tactical"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tactical"]
+shading_mode = 0
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+no_depth_test = true
+disable_fog = true
+
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_viz"]
+
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_tuner"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_overlay"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+no_depth_test = true
+
+[node name="Arena" type="Node3D"]
+script = ExtResource("1_arena")
+
+[node name="WorldSpace" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_world")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+unique_name_in_owner = true
+environment = SubResource("Environment_space")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(0.766044, -0.368688, 0.526541, 0, 0.819152, 0.573576, -0.642788, -0.439385, 0.627507, 0, 0, 0)
+shadow_enabled = true
+directional_shadow_max_distance = 1500.0
+
+[node name="MapStreamer" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("4_streamer")
+
+[node name="FarBackdrop" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("5_backdrop")
+
+[node name="CamRig" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("6_rig")
+
+[node name="Camera3D" type="Camera3D" parent="CamRig"]
+unique_name_in_owner = true
+current = true
+fov = 70.0
+near = 0.1
+far = 40000.0
+
+[node name="TacticalView" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("7_tactical")
+
+[node name="Lines" type="MeshInstance3D" parent="TacticalView"]
+top_level = true
+material_override = SubResource("StandardMaterial3D_tactical")
+cast_shadow = 0
+extra_cull_margin = 16384.0
+mesh = SubResource("ImmediateMesh_tactical")
+
+[node name="WaypointViz" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("8_viz")
+
+[node name="Lines" type="MeshInstance3D" parent="WaypointViz"]
+top_level = true
+material_override = SubResource("StandardMaterial3D_overlay")
+cast_shadow = 0
+extra_cull_margin = 16384.0
+mesh = SubResource("ImmediateMesh_viz")
+
+[node name="OrderTuner" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("9_tuner")
+
+[node name="Lines" type="MeshInstance3D" parent="OrderTuner"]
+top_level = true
+material_override = SubResource("StandardMaterial3D_overlay")
+cast_shadow = 0
+extra_cull_margin = 16384.0
+mesh = SubResource("ImmediateMesh_tuner")
+
+[node name="Ships" type="Node3D" parent="." groups=["world_container"]]
+unique_name_in_owner = true
+
+[node name="Projectiles" type="Node3D" parent="." groups=["projectile_root", "world_container"]]
+unique_name_in_owner = true
+
+[node name="Effects" type="Node3D" parent="." groups=["effects_root", "world_container"]]
+unique_name_in_owner = true
+
+[node name="Hud" parent="." instance=ExtResource("10_hud")]
+unique_name_in_owner = true

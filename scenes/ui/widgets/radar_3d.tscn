@@ -1,0 +1,76 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/widgets/radar_3d.gd" id="1_radar"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lines"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_grid"]
+
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_stalks"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_ownship"]
+top_radius = 0.0
+bottom_radius = 0.05
+height = 0.16
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ownship"]
+shading_mode = 0
+albedo_color = Color(1, 0.85, 0.5, 1)
+
+[node name="Radar3D" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_radar")
+
+[node name="ViewportContainer" type="SubViewportContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="ViewportContainer"]
+own_world_3d = true
+transparent_bg = true
+canvas_item_default_texture_filter = 0
+render_target_update_mode = 4
+
+[node name="World" type="Node3D" parent="ViewportContainer/SubViewport"]
+unique_name_in_owner = true
+
+[node name="Camera3D" type="Camera3D" parent="ViewportContainer/SubViewport/World"]
+unique_name_in_owner = true
+fov = 38.0
+near = 0.05
+far = 50.0
+
+[node name="Grid" type="MeshInstance3D" parent="ViewportContainer/SubViewport/World"]
+unique_name_in_owner = true
+material_override = SubResource("StandardMaterial3D_lines")
+mesh = SubResource("ImmediateMesh_grid")
+
+[node name="Stalks" type="MeshInstance3D" parent="ViewportContainer/SubViewport/World"]
+unique_name_in_owner = true
+material_override = SubResource("StandardMaterial3D_lines")
+mesh = SubResource("ImmediateMesh_stalks")
+
+[node name="OwnShip" type="MeshInstance3D" parent="ViewportContainer/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
+material_override = SubResource("StandardMaterial3D_ownship")
+mesh = SubResource("CylinderMesh_ownship")
+
+[node name="Blips" type="Node3D" parent="ViewportContainer/SubViewport/World"]
+unique_name_in_owner = true
+
+[node name="BlipShadows" type="Node3D" parent="ViewportContainer/SubViewport/World"]
+unique_name_in_owner = true

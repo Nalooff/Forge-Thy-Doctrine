@@ -1,0 +1,21 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/menu/map_picker.gd" id="1_map"]
+
+[node name="MapPicker" type="VBoxContainer"]
+script = ExtResource("1_map")
+
+[node name="MapLabel" type="Label" parent="."]
+layout_mode = 2
+text = "Map"
+
+[node name="MapOption" type="OptionButton" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="MapDescription" type="Label" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+autowrap_mode = 2

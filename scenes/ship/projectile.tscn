@@ -1,0 +1,18 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/ship/projectile.gd" id="1_projectile"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_round"]
+resource_local_to_scene = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_round"]
+resource_local_to_scene = true
+shading_mode = 0
+
+[node name="Projectile" type="Node3D"]
+script = ExtResource("1_projectile")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+material_override = SubResource("StandardMaterial3D_round")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_round")
