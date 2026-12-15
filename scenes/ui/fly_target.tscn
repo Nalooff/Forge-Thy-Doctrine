@@ -1,0 +1,28 @@
+[gd_scene load_steps=1 format=3]
+
+
+[node name="FlyTarget" type="VBoxContainer"]
+size_flags_vertical = 3
+theme_override_constants/separation = 5
+
+[node name="TargetHint" type="Label" parent="."]
+layout_mode = 2
+text = "T locks the ship under the crosshair, or the nearest one."
+theme_override_font_sizes/font_size = 12
+autowrap_mode = 3
+
+[node name="LockTarget" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+custom_minimum_size = Vector2(0, 26)
+text = "Lock target (T)"
+theme_override_font_sizes/font_size = 13
+
+[node name="ClearLock" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+custom_minimum_size = Vector2(0, 26)
+text = "Clear lock"
+theme_override_font_sizes/font_size = 13

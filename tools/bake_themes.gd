@@ -14,14 +14,15 @@ func _ready() -> void:
 static func hud_theme() -> Theme:
 	var t := Theme.new()
 	t.default_font = UiStyle.body_font()
-	t.default_font_size = 12
+	t.default_font_size = 15
 	for cls in ["Label", "Button", "CheckButton", "OptionButton", "RichTextLabel"]:
 		t.set_color("font_color", cls, Hud.AMBER)
 		t.set_color("font_outline_color", cls, Color(0, 0, 0, 0.95))
-		t.set_constant("outline_size", cls, 3)
+		# buttons sit on solid fills: an outline only smears their (dark on orange) pressed text
+		t.set_constant("outline_size", cls, 0 if cls in ["Button", "CheckButton", "OptionButton"] else 2)
 	t.set_color("default_color", "RichTextLabel", Hud.AMBER)
 	t.set_color("font_outline_color", "RichTextLabel", Color(0, 0, 0, 0.95))
-	t.set_constant("outline_size", "RichTextLabel", 3)
+	t.set_constant("outline_size", "RichTextLabel", 2)
 	t.set_color("font_hover_color", "Button", Hud.EMBER)
 	t.set_color("font_pressed_color", "Button", Color(0.06, 0.02, 0.01))
 	t.set_color("font_focus_color", "Button", Hud.AMBER)
@@ -179,6 +180,8 @@ static func editor_theme() -> Theme:
 ## MenuMainButton / MenuOptionButton (Button). Use them through a node's `theme_type_variation`.
 static func menu_theme() -> Theme:
 	var t := hud_theme()
+	t.default_font_size = 20      # the menu is read from further away than the cockpit
+	t.set_constant("separation", "VBoxContainer", 12)
 	var display := UiStyle.display_font(800)
 	for pair in [["MenuTitle", 62, Color(0.96, 0.9, 0.82)], ["MenuSubtitle", 28, Hud.ORANGE]]:
 		t.set_type_variation(pair[0], "Label")

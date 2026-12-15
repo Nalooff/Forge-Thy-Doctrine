@@ -65,8 +65,9 @@ func _initialize() -> void:
 	check(ar.player.barrel_aim_target(barrel) == a, "back to the locked target")
 	# HUD list
 	ar.hud.set_mode("Combat")
+	ar.hud._on_category("Turrets")   # the turret list lives in the Turrets tab of the Combat panel
 	await process_frame
-	check(ar.hud.weapon_list != null and ar.hud.weapon_list.item_count == units.size(), "Combat panel lists the turrets")
+	check(ar.hud.weapon_list != null and ar.hud.weapon_list.item_count == units.size(), "Combat > Turrets lists the turrets")
 	ar.select_weapons("all")
 	check(ar.hud.weapon_list.is_selected(0), "the list shows the selection")
 	# pick a ship in the 3D view

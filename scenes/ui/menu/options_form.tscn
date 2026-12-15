@@ -24,7 +24,7 @@ text = "Mouse sensitivity (FP)"
 
 [node name="SensitivitySlider" type="HSlider" parent="SensitivityRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 20)
+custom_minimum_size = Vector2(300, 28)
 layout_mode = 2
 min_value = 0.0005
 max_value = 0.006

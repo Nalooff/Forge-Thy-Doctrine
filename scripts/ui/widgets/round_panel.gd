@@ -45,4 +45,4 @@ func _draw() -> void:
 	draw_arc(c, screen_r - 4.0, PI - 0.9, PI + 0.9, 24, Color(0.9, 0.2, 0.1, 0.55), 1.2)
 	draw_circle(c + Vector2(-14, R - 9), 2.5, Hud.BLUE)
 	draw_circle(c + Vector2(14, R - 9), 2.5, Hud.RED)
-	Hud.outlined(self, title, Vector2(c.x - 60, size.y - 15), 8, Hud.AMBER, 120.0, HORIZONTAL_ALIGNMENT_CENTER)
+	Hud.outlined(self, title, Vector2(c.x - 80, size.y - 19), 11, Hud.AMBER, 160.0, HORIZONTAL_ALIGNMENT_CENTER)

@@ -1,6 +1,6 @@
 [gd_scene load_steps=1 format=3]
 
 [node name="InfoLabel" type="Label"]
-custom_minimum_size = Vector2(400, 0)
+custom_minimum_size = Vector2(700, 0)
 layout_mode = 2
 autowrap_mode = 3

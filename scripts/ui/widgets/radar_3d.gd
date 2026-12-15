@@ -118,8 +118,8 @@ func _draw() -> void:
 		return
 	var rng := minf(hud.radar_zoom, hud.ship.radar_range())
 	var txt := "%d m%s" % [int(rng), "" if hud.ship.radar_range() > 1000.0 else "  DEGRADED"]
-	Hud.outlined(self, txt, Vector2(0, size.y - 6), 9, Hud.AMBER, size.x, HORIZONTAL_ALIGNMENT_CENTER)
-	Hud.outlined(self, "drag: rotate  wheel: range", Vector2(0, 11), 8, Hud.ORANGE_DIM, size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	Hud.outlined(self, txt, Vector2(0, size.y - 8), 12, Hud.AMBER, size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	Hud.outlined(self, "drag: rotate  wheel: range", Vector2(0, 15), 11, Hud.ORANGE_DIM, size.x, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:

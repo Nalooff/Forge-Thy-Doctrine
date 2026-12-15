@@ -1,0 +1,81 @@
+[gd_scene load_steps=1 format=3]
+
+
+[node name="FlyMove" type="VBoxContainer"]
+size_flags_vertical = 3
+theme_override_constants/separation = 5
+
+[node name="MoveHint" type="Label" parent="."]
+layout_mode = 2
+text = "Most orders hide the panels so you can set them in the 3D view."
+theme_override_font_sizes/font_size = 12
+autowrap_mode = 3
+
+[node name="OrderList" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Order_Hold" type="Button" parent="OrderList"]
+layout_mode = 2
+focus_mode = 0
+custom_minimum_size = Vector2(0, 26)
+text = "Hold position"
+theme_override_font_sizes/font_size = 13
+metadata/order = "hold"
+
+[node name="Order_Brake" type="Button" parent="OrderList"]
+layout_mode = 2
+focus_mode = 0
+custom_minimum_size = Vector2(0, 26)
+text = "Brake (Z)"
+theme_override_font_sizes/font_size = 13
+metadata/order = "brake"
+
+[node name="Order_None" type="Button" parent="OrderList"]
+layout_mode = 2
+focus_mode = 0
+custom_minimum_size = Vector2(0, 26)
+text = "Manual control"
+theme_override_font_sizes/font_size = 13
+metadata/order = "none"
+
+[node name="Order_Point" type="Button" parent="OrderList"]
+layout_mode = 2
+focus_mode = 0
+custom_minimum_size = Vector2(0, 26)
+text = "Drive to point"
+theme_override_font_sizes/font_size = 13
+metadata/order = "point"
+
+[node name="Order_Chase" type="Button" parent="OrderList"]
+layout_mode = 2
+focus_mode = 0
+custom_minimum_size = Vector2(0, 26)
+text = "Drive to ship"
+theme_override_font_sizes/font_size = 13
+metadata/order = "chase"
+
+[node name="Order_Orbit" type="Button" parent="OrderList"]
+layout_mode = 2
+focus_mode = 0
+custom_minimum_size = Vector2(0, 26)
+text = "Orbit"
+theme_override_font_sizes/font_size = 13
+metadata/order = "orbit"
+
+[node name="Order_Follow" type="Button" parent="OrderList"]
+layout_mode = 2
+focus_mode = 0
+custom_minimum_size = Vector2(0, 26)
+text = "Follow offset"
+theme_override_font_sizes/font_size = 13
+metadata/order = "follow"
+
+[node name="Order_Route" type="Button" parent="OrderList"]
+layout_mode = 2
+focus_mode = 0
+custom_minimum_size = Vector2(0, 26)
+text = "Route"
+theme_override_font_sizes/font_size = 13
+metadata/order = "route"

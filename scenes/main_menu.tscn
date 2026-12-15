@@ -1,8 +1,8 @@
-[gd_scene load_steps=11 format=3 uid="uid://2jwn8xv4i83n"]
+[gd_scene load_steps=11 format=3 uid="uid://d4dgutj5gtmrm"]
 
 [ext_resource type="Script" uid="uid://cxen3w2bf7ho0" path="res://scripts/ui/main_menu.gd" id="1_menu"]
 [ext_resource type="Shader" uid="uid://bnnyxl7cwr0yy" path="res://assets/shaders/menu_sky.gdshader" id="2_sky"]
-[ext_resource type="Theme" uid="uid://dje2refe8wl0s" path="res://assets/ui/menu_theme.tres" id="3_theme"]
+[ext_resource type="Theme" uid="uid://be51guh3ordf4" path="res://assets/ui/menu_theme.tres" id="3_theme"]
 [ext_resource type="Script" uid="uid://b86hhw8qcfak2" path="res://scripts/ui/menu/line_tree.gd" id="4_lines"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menu/hull_preview.tscn" id="5_preview"]
 [ext_resource type="PackedScene" path="res://scenes/ui/widgets/console_panel.tscn" id="6_console"]
@@ -141,10 +141,11 @@ offset_bottom = 620.0
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
-offset_left = 780.0
-offset_top = 150.0
-offset_right = 1250.0
-offset_bottom = 590.0
+offset_left = 760.0
+offset_top = 110.0
+offset_right = 1570.0
+offset_bottom = 800.0
+title_size = 20
 
 [node name="Options" type="Control" parent="Ui/Root"]
 unique_name_in_owner = true

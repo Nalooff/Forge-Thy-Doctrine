@@ -6,10 +6,13 @@ extends Control
 signal tab_changed(index: int)
 @export var title := ""
 @export var tag := "MK VII"
+@export var title_size := 15
+@export var draggable := false   # the title bar can be dragged (the HUD sub panel)
+@export var drag_margin_left := 0.0   # room kept free on the left (for a tab that slides out of this panel)
 var tabs: Array = []
 var tab_active := 0
 @onready var body: VBoxContainer = %Body
-var inset := Vector4(13, 25, 13, 17)   # inner screen margins: left, top, right, bottom
+var inset := Vector4(14, 31, 14, 18)   # inner screen margins: left, top, right, bottom
 var _tab_rects: Array = []
 
 func _ready() -> void:
@@ -19,7 +22,7 @@ func _ready() -> void:
 
 func set_tabs(names: Array) -> void:
 	tabs = names
-	inset.y = 25.0 + (18.0 if not names.is_empty() else 0.0)
+	inset.y = 31.0 + (24.0 if not names.is_empty() else 0.0)
 	_layout()
 	queue_redraw()
 
@@ -28,7 +31,24 @@ func _layout() -> void:
 	body.size = Vector2(maxf(size.x - inset.x - inset.z - 10, 10.0), maxf(size.y - inset.y - inset.w - 8, 10.0))
 	body.clip_contents = true
 
+var _dragging := false
+var _drag_grab := Vector2.ZERO
+
+
 func _gui_input(event: InputEvent) -> void:
+	if draggable:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed and event.position.y < inset.y - 4.0:
+				_dragging = true
+				_drag_grab = event.position
+				accept_event()
+				return
+			if not event.pressed:
+				_dragging = false
+		elif event is InputEventMouseMotion and _dragging:
+			_move_to(get_parent_control().get_local_mouse_position() - _drag_grab)
+			accept_event()
+			return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		for i in range(_tab_rects.size()):
 			if (_tab_rects[i] as Rect2).has_point(event.position):
@@ -69,7 +89,7 @@ func _draw() -> void:
 		hx += 7.0
 		flip = not flip
 	# title bar
-	Hud.outlined(self, title, Vector2(inset.x + 2, 18), 11, Hud.AMBER)
+	Hud.outlined(self, title, Vector2(inset.x + 2, 22), title_size, Hud.AMBER)
 	for v in range(4):
 		draw_rect(Rect2(W - 62 + v * 6, 9, 3, 10), Color(0, 0, 0))
 	draw_circle(Vector2(W - 28, 13), 3.2, Color(0, 0, 0))
@@ -79,10 +99,10 @@ func _draw() -> void:
 	# tabs
 	_tab_rects.clear()
 	if not tabs.is_empty():
-		var tw := minf(78.0, (W - inset.x - inset.z) / float(tabs.size()))
+		var tw := minf(96.0, (W - inset.x - inset.z) / float(tabs.size()))
 		for i in range(tabs.size()):
 			var tx := inset.x + float(i) * tw
-			var y0 := 24.0
+			var y0 := 30.0
 			var y1 := inset.y
 			var poly := PackedVector2Array([Vector2(tx, y1), Vector2(tx + 4, y0), Vector2(tx + tw - 4, y0), Vector2(tx + tw, y1)])
 			var active := i == tab_active
@@ -93,7 +113,7 @@ func _draw() -> void:
 			draw_polyline(pl, Hud.EMBER if active else Hud.ORANGE_DIM, 1.0)
 			var font: Font = UiStyle.body_font()
 			var tcol := Color(0.05, 0.02, 0.01) if active else Hud.AMBER
-			draw_string(font, Vector2(tx, y1 - 5), String(tabs[i]), HORIZONTAL_ALIGNMENT_CENTER, tw, 9, tcol)
+			draw_string(font, Vector2(tx, y1 - 6), String(tabs[i]), HORIZONTAL_ALIGNMENT_CENTER, tw, 13, tcol)
 			_tab_rects.append(Rect2(tx, y0, tw, y1 - y0))
 	# recessed screen
 	var s := Rect2(Vector2(inset.x, inset.y), size - Vector2(inset.x + inset.z, inset.y + inset.w))
@@ -108,3 +128,18 @@ func _draw() -> void:
 		var cp: Vector2 = corner[0]
 		draw_line(cp, cp + Vector2(9 * corner[1], 0), Hud.AMBER, 1.5)
 		draw_line(cp, cp + Vector2(0, 9 * corner[2]), Hud.AMBER, 1.5)
+
+
+## Drags the panel: switches it to top-left anchors (so it keeps its place) and clamps it into the viewport.
+func _move_to(top_left: Vector2) -> void:
+	var parent_size := get_parent_control().size
+	var rect_size := size
+	top_left = top_left.clamp(Vector2(drag_margin_left, 0.0), (parent_size - rect_size).max(Vector2(drag_margin_left, 0.0)))
+	anchor_left = 0.0
+	anchor_top = 0.0
+	anchor_right = 0.0
+	anchor_bottom = 0.0
+	offset_left = top_left.x
+	offset_top = top_left.y
+	offset_right = top_left.x + rect_size.x
+	offset_bottom = top_left.y + rect_size.y

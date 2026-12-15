@@ -1,6 +1,6 @@
-[gd_resource type="Theme" load_steps=13 format=3]
+[gd_resource type="Theme" load_steps=13 format=3 uid="uid://cc3xeauxgv7ti"]
 
-[ext_resource type="FontFile" path="res://assets/fonts/BarlowCondensed-SemiBold.ttf" id="1_0uen2"]
+[ext_resource type="FontFile" uid="uid://dm7oo6wwn67kb" path="res://assets/fonts/BarlowCondensed-SemiBold.ttf" id="1_0uen2"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tunpr"]
 content_margin_left = 5.0
@@ -112,13 +112,13 @@ bg_color = Color(0.95, 0.42, 0.08, 1)
 
 [resource]
 default_font = ExtResource("1_0uen2")
-default_font_size = 12
+default_font_size = 15
 Button/colors/font_color = Color(1, 0.66, 0.22, 1)
 Button/colors/font_focus_color = Color(1, 0.66, 0.22, 1)
 Button/colors/font_hover_color = Color(1, 0.82, 0.45, 1)
 Button/colors/font_outline_color = Color(0, 0, 0, 0.95)
 Button/colors/font_pressed_color = Color(0.06, 0.02, 0.01, 1)
-Button/constants/outline_size = 3
+Button/constants/outline_size = 0
 Button/styles/disabled = SubResource("StyleBoxFlat_tunpr")
 Button/styles/hover = SubResource("StyleBoxFlat_vik1w")
 Button/styles/normal = SubResource("StyleBoxFlat_ku8iy")
@@ -129,7 +129,7 @@ CheckButton/colors/font_hover_color = Color(1, 0.82, 0.45, 1)
 CheckButton/colors/font_hover_pressed_color = Color(1, 0.82, 0.45, 1)
 CheckButton/colors/font_outline_color = Color(0, 0, 0, 0.95)
 CheckButton/colors/font_pressed_color = Color(1, 0.82, 0.45, 1)
-CheckButton/constants/outline_size = 3
+CheckButton/constants/outline_size = 0
 CheckButton/styles/disabled = SubResource("StyleBoxFlat_ox6ht")
 CheckButton/styles/hover = SubResource("StyleBoxFlat_evpig")
 CheckButton/styles/hover_pressed = SubResource("StyleBoxFlat_foug1")
@@ -137,10 +137,10 @@ CheckButton/styles/normal = SubResource("StyleBoxFlat_ls45u")
 CheckButton/styles/pressed = SubResource("StyleBoxFlat_1j5dr")
 Label/colors/font_color = Color(1, 0.66, 0.22, 1)
 Label/colors/font_outline_color = Color(0, 0, 0, 0.95)
-Label/constants/outline_size = 3
+Label/constants/outline_size = 2
 OptionButton/colors/font_color = Color(1, 0.66, 0.22, 1)
 OptionButton/colors/font_outline_color = Color(0, 0, 0, 0.95)
-OptionButton/constants/outline_size = 3
+OptionButton/constants/outline_size = 0
 OptionButton/styles/disabled = SubResource("StyleBoxFlat_tunpr")
 OptionButton/styles/hover = SubResource("StyleBoxFlat_vik1w")
 OptionButton/styles/normal = SubResource("StyleBoxFlat_ku8iy")
@@ -150,4 +150,4 @@ ProgressBar/styles/fill = SubResource("StyleBoxFlat_yvwl2")
 RichTextLabel/colors/default_color = Color(1, 0.66, 0.22, 1)
 RichTextLabel/colors/font_color = Color(1, 0.66, 0.22, 1)
 RichTextLabel/colors/font_outline_color = Color(0, 0, 0, 0.95)
-RichTextLabel/constants/outline_size = 3
+RichTextLabel/constants/outline_size = 2

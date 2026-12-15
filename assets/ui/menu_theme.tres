@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=23 format=3 uid="uid://dje2refe8wl0s"]
+[gd_resource type="Theme" load_steps=23 format=3 uid="uid://be51guh3ordf4"]
 
 [ext_resource type="FontFile" uid="uid://cfoehbxy4qftx" path="res://assets/fonts/Cinzel-Variable.ttf" id="1_0xadh"]
 [ext_resource type="FontFile" uid="uid://dm7oo6wwn67kb" path="res://assets/fonts/BarlowCondensed-SemiBold.ttf" id="2_34pu0"]
@@ -231,13 +231,13 @@ bg_color = Color(0.95, 0.42, 0.08, 1)
 
 [resource]
 default_font = ExtResource("2_34pu0")
-default_font_size = 12
+default_font_size = 20
 Button/colors/font_color = Color(1, 0.66, 0.22, 1)
 Button/colors/font_focus_color = Color(1, 0.66, 0.22, 1)
 Button/colors/font_hover_color = Color(1, 0.82, 0.45, 1)
 Button/colors/font_outline_color = Color(0, 0, 0, 0.95)
 Button/colors/font_pressed_color = Color(0.06, 0.02, 0.01, 1)
-Button/constants/outline_size = 3
+Button/constants/outline_size = 0
 Button/styles/disabled = SubResource("StyleBoxFlat_y3llb")
 Button/styles/hover = SubResource("StyleBoxFlat_bhpmc")
 Button/styles/normal = SubResource("StyleBoxFlat_sd0c1")
@@ -248,7 +248,7 @@ CheckButton/colors/font_hover_color = Color(1, 0.82, 0.45, 1)
 CheckButton/colors/font_hover_pressed_color = Color(1, 0.82, 0.45, 1)
 CheckButton/colors/font_outline_color = Color(0, 0, 0, 0.95)
 CheckButton/colors/font_pressed_color = Color(1, 0.82, 0.45, 1)
-CheckButton/constants/outline_size = 3
+CheckButton/constants/outline_size = 0
 CheckButton/styles/disabled = SubResource("StyleBoxFlat_jwr44")
 CheckButton/styles/hover = SubResource("StyleBoxFlat_l6w15")
 CheckButton/styles/hover_pressed = SubResource("StyleBoxFlat_ukvur")
@@ -256,7 +256,7 @@ CheckButton/styles/normal = SubResource("StyleBoxFlat_r3etb")
 CheckButton/styles/pressed = SubResource("StyleBoxFlat_5byok")
 Label/colors/font_color = Color(1, 0.66, 0.22, 1)
 Label/colors/font_outline_color = Color(0, 0, 0, 0.95)
-Label/constants/outline_size = 3
+Label/constants/outline_size = 2
 MenuMainButton/base_type = &"Button"
 MenuMainButton/colors/font_color = Color(1, 0.82, 0.45, 1)
 MenuMainButton/colors/font_hover_color = Color(1, 1, 1, 1)
@@ -291,7 +291,7 @@ MenuTitle/font_sizes/font_size = 62
 MenuTitle/fonts/font = SubResource("FontVariation_3oymq")
 OptionButton/colors/font_color = Color(1, 0.66, 0.22, 1)
 OptionButton/colors/font_outline_color = Color(0, 0, 0, 0.95)
-OptionButton/constants/outline_size = 3
+OptionButton/constants/outline_size = 0
 OptionButton/styles/disabled = SubResource("StyleBoxFlat_y3llb")
 OptionButton/styles/hover = SubResource("StyleBoxFlat_bhpmc")
 OptionButton/styles/normal = SubResource("StyleBoxFlat_sd0c1")
@@ -301,4 +301,5 @@ ProgressBar/styles/fill = SubResource("StyleBoxFlat_21pdu")
 RichTextLabel/colors/default_color = Color(1, 0.66, 0.22, 1)
 RichTextLabel/colors/font_color = Color(1, 0.66, 0.22, 1)
 RichTextLabel/colors/font_outline_color = Color(0, 0, 0, 0.95)
-RichTextLabel/constants/outline_size = 3
+RichTextLabel/constants/outline_size = 2
+VBoxContainer/constants/separation = 12

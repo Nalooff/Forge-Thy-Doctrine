@@ -1,0 +1,42 @@
+[gd_scene load_steps=1 format=3]
+
+
+[node name="FlySpeed" type="VBoxContainer"]
+size_flags_vertical = 3
+theme_override_constants/separation = 5
+
+[node name="SpeedRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="SpeedTitle" type="Label" parent="SpeedRow"]
+layout_mode = 2
+text = "Limit"
+theme_override_font_sizes/font_size = 13
+
+[node name="SpeedValue" type="Label" parent="SpeedRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "150 m/s"
+theme_override_font_sizes/font_size = 13
+
+[node name="SpeedSlider" type="HSlider" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(195, 23)
+layout_mode = 2
+min_value = 20.0
+max_value = 800.0
+value = 150.0
+
+[node name="LimitsTitle" type="Label" parent="."]
+layout_mode = 2
+text = "Ship limits"
+theme_override_font_sizes/font_size = 12
+
+[node name="SpeedInfo" type="RichTextLabel" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 117)
+size_flags_vertical = 3
+theme_override_font_sizes/normal_font_size = 13
+theme_override_font_sizes/bold_font_size = 13
+bbcode_enabled = true

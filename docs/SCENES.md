@@ -45,3 +45,10 @@ mode pages `scenes/ui/sub_*.tscn`. Looks come from `assets/ui/*.tres`.
 
 ## Rendering
 Nearest filtering everywhere (project default + SubViewports), pixel snapping on, fonts imported with full hinting and no subpixel positioning.
+
+## HUD layout notes
+- Text sizes: nothing below 12 px in the HUD (the condensed font falls apart at 9-10 px, especially at fractional stretch scales).
+- The mode "sub panel" opens docked on the right, scrolls when a page is long, and can be dragged by its title bar.
+- The Modules panel (left) has an Expand / Shrink button like the Ship Status panel (right).
+- To preview in a real renderer on a headless box: `apt-get install xvfb mesa-vulkan-drivers`, then
+  `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --rendering-driver vulkan --script res://tests/shot.gd -- res://scenes/arena.tscn out.png`

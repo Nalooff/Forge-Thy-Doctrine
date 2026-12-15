@@ -5,48 +5,46 @@
 size_flags_vertical = 3
 theme_override_constants/separation = 3
 
-[node name="SwitchRow" type="HBoxContainer" parent="."]
+[node name="Categories" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_constants/separation = 5
 
-[node name="Switch_Thrusters" type="CheckButton" parent="SwitchRow"]
+[node name="CatSwitches" type="Button" parent="Categories"]
 layout_mode = 2
 focus_mode = 0
-text = "thrusters"
-theme_override_font_sizes/font_size = 10
-metadata/switch = "thrusters"
+toggle_mode = true
+custom_minimum_size = Vector2(0, 39)
+text = "Switches   >"
+alignment = 0
+metadata/category = "Switches"
+tooltip_text = "Turn thrusters, weapons, radar and gyro on or off"
 
-[node name="Switch_Weapons" type="CheckButton" parent="SwitchRow"]
+[node name="CatConsumers" type="Button" parent="Categories"]
 layout_mode = 2
 focus_mode = 0
-text = "weapons"
-theme_override_font_sizes/font_size = 10
-metadata/switch = "weapons"
+toggle_mode = true
+custom_minimum_size = Vector2(0, 39)
+text = "Power use   >"
+alignment = 0
+metadata/category = "Consumers"
+tooltip_text = "Which modules draw power, in priority order"
 
-[node name="Switch_Radar" type="CheckButton" parent="SwitchRow"]
+[node name="CatHeat" type="Button" parent="Categories"]
 layout_mode = 2
 focus_mode = 0
-text = "radar"
-theme_override_font_sizes/font_size = 10
-metadata/switch = "radar"
-
-[node name="Switch_Gyro" type="CheckButton" parent="SwitchRow"]
-layout_mode = 2
-focus_mode = 0
-text = "gyro"
-theme_override_font_sizes/font_size = 10
-metadata/switch = "gyro"
-
-[node name="PowerHint" type="Label" parent="."]
-layout_mode = 2
-text = "Power goes to the modules closest to a Generator first."
-theme_override_font_sizes/font_size = 10
+toggle_mode = true
+custom_minimum_size = Vector2(0, 39)
+text = "Heat   >"
+alignment = 0
+metadata/category = "Heat"
+tooltip_text = "Hull temperature and the hottest modules"
 
 [node name="SubText" type="RichTextLabel" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 120)
+custom_minimum_size = Vector2(0, 62)
 size_flags_vertical = 3
-theme_override_font_sizes/normal_font_size = 11
-theme_override_font_sizes/bold_font_size = 11
+theme_override_font_sizes/normal_font_size = 14
+theme_override_font_sizes/bold_font_size = 14
 bbcode_enabled = true

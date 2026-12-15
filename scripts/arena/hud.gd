@@ -4,9 +4,8 @@ extends CanvasLayer
 ## Layout follows the HUD mock-up: Panel 3 (modules, category tabs) bottom-left, round Panel 4 (radar),
 ## Panel 2 (modes) bottom-centre, round Panel 5 (objectives / log toggle), Panel 1 (3D ship model with
 ## Basic / Exploded / Onion tabs + telemetry) bottom-right, and a Sub Panel 2 that rises above Panel 2.
-## Layout numbers are in a 1600x900 reference viewport and are shrunk by UI_SCALE around the bottom centre.
+## Layout numbers are in a 1600x900 reference viewport (see scenes/ui/hud.tscn).
 
-const UI_SCALE := 0.78
 const MODE_NEEDS := {
 	"Defense": "a Defense Bay (not in this prototype)", "Comms": "a Communication Room / Dish (roadmap step 3+)",
 	"Crew Cmd": "crew simulation (roadmap step 6)", "Boarding": "Breach Pods and Doors (roadmap step 6)",
@@ -31,13 +30,19 @@ var mode := "Movement"
 var sub_open := false
 var radar_zoom := 1200.0
 var speed_limit := 150.0
-var weapon_list: ItemList
+var weapon_list: ItemList              # only exists while the Turrets tab is open
+var groups: Array = []                  # module rows grouped by type (the compact Modules view)
+var _fly_category := ""
+var _fly_tween: Tween
+var _cat_buttons: Array = []
 var sub_text: RichTextLabel
 var mod_filter := 0
 var rows: Array = []
 var panels: Array = []          # every panel that blocks mouse clicks meant for the 3D view
 var _sub_was_open := false
 var _p1_anchors := Vector4.ZERO
+var _modules_anchors := Vector4.ZERO
+var modules_expanded := false
 var _heat_warned := {}
 var _acc := 0.0
 var _slow := 0.0
@@ -50,8 +55,10 @@ var _ticker_t := 0.0
 @onready var radar_panel: RoundPanel = %RadarPanel
 @onready var log_panel: RoundPanel = %LogPanel
 @onready var sub_panel: ConsolePanel = %SubPanel
-@onready var sub_body: VBoxContainer = get_node("%SubPanel/Body")
+@onready var sub_body: VBoxContainer = %SubBody
+@onready var flyout: ConsolePanel = %Flyout          # the small tab that slides out of the sub panel
 @onready var modules_panel: ConsolePanel = %ModulesPanel
+@onready var lbl_mod_summary: Label = %ModulesSummary
 @onready var mod_list: VBoxContainer = %ModuleList
 @onready var mode_panel: ConsolePanel = %ModePanel
 @onready var lbl_mode: Label = %ModeLabel
@@ -88,6 +95,19 @@ const SUB_SCENES := {
 	"Sensors": preload("res://scenes/ui/sub_sensors.tscn"),
 	"Power & Systems": preload("res://scenes/ui/sub_power.tscn"),
 }
+## The small tabs that slide out of the sub panel, one per category button.
+const FLY_SCENES := {
+	"Move": preload("res://scenes/ui/fly_move.tscn"),
+	"Face": preload("res://scenes/ui/fly_face.tscn"),
+	"Speed": preload("res://scenes/ui/fly_speed.tscn"),
+	"View": preload("res://scenes/ui/fly_view.tscn"),
+	"Target": preload("res://scenes/ui/fly_target.tscn"),
+	"Turrets": preload("res://scenes/ui/fly_turrets.tscn"),
+	"Assign": preload("res://scenes/ui/fly_assign.tscn"),
+	"Switches": preload("res://scenes/ui/fly_switches.tscn"),
+	"Consumers": preload("res://scenes/ui/fly_consumers.tscn"),
+	"Heat": preload("res://scenes/ui/fly_heat.tscn"),
+}
 
 
 # ================================================================== custom drawn widgets
@@ -107,10 +127,11 @@ func setup(a) -> void:
 	arena = a
 	overlay.hud = self
 	radar.hud = self
-	panels = [sub_panel, radar_panel, log_panel, modules_panel, mode_panel, p1, test_range_panel, tac_panel, respawn_panel, pause_panel]
+	panels = [sub_panel, flyout, radar_panel, log_panel, modules_panel, mode_panel, p1, test_range_panel, tac_panel, respawn_panel, pause_panel]
 	%ObjectivesTab.pressed.connect(_p5_tab.bind(false))
 	%LogTab.pressed.connect(_p5_tab.bind(true))
 	modules_panel.set_tabs(MOD_TABS)
+	%ModulesExpand.pressed.connect(_toggle_modules_expand)
 	modules_panel.tab_changed.connect(func(i: int):
 		mod_filter = i
 		_apply_mod_filter())
@@ -129,6 +150,27 @@ func setup(a) -> void:
 	%RespawnButton.pressed.connect(func(): arena.respawn_now())
 	_setup_pause()
 	_refresh_mode_label()
+
+
+## The Modules panel grows into a tall list with wide columns (and shrinks back).
+func _toggle_modules_expand() -> void:
+	modules_expanded = not modules_expanded
+	if modules_expanded:
+		_modules_anchors = Vector4(modules_panel.anchor_left, modules_panel.anchor_top, modules_panel.anchor_right, modules_panel.anchor_bottom)
+		modules_panel.anchor_left = 66.0 / 1600.0
+		modules_panel.anchor_top = 480.0 / 900.0
+		modules_panel.anchor_right = 530.0 / 1600.0
+		modules_panel.anchor_bottom = 1.0
+	else:
+		modules_panel.anchor_left = _modules_anchors.x
+		modules_panel.anchor_top = _modules_anchors.y
+		modules_panel.anchor_right = _modules_anchors.z
+		modules_panel.anchor_bottom = _modules_anchors.w
+	(%ModulesExpand as Button).text = "Shrink" if modules_expanded else "Expand"
+	for entry in rows:
+		(entry["row"] as ModuleRow).set_expanded(modules_expanded)
+	_apply_mod_filter()
+	modules_panel.move_to_front()
 
 
 ## Panel 1 can grow into an inspector: more room for the hover card, the exploded spread and the deck slices.
@@ -198,13 +240,28 @@ func bind_ship(s: Ship) -> void:
 	for c in mod_list.get_children():
 		c.queue_free()
 	rows.clear()
+	groups.clear()
 	var order := ["commander_post", "generator", "engine_room", "thruster", "turret_control", "turret_bay", "barrel", "radar_room"]
 	var sorted := s.mods.duplicate()
 	sorted.sort_custom(func(a, b): return order.find(a["type"]) < order.find(b["type"]))
+	# compact view: one line per module type (Thruster x4); expanded view: every module
+	var by_type := {}
+	for m in sorted:
+		if not by_type.has(m["type"]):
+			by_type[m["type"]] = []
+			var group_row: ModuleRow = MODULE_ROW_SCENE.instantiate()
+			mod_list.add_child(group_row)
+			groups.append({"type": m["type"], "members": by_type[m["type"]], "row": group_row, "bar": group_row.bar, "pw": group_row.power_label, "nm": group_row.name_label})
+		(by_type[m["type"]] as Array).append(m)
+	for entry in groups:
+		var members: Array = entry["members"]
+		var label_text: String = members[0]["label"]
+		(entry["nm"] as Label).text = label_text if members.size() == 1 else "%s x%d" % [label_text, members.size()]
 	for m in sorted:
 		var row: ModuleRow = MODULE_ROW_SCENE.instantiate()
 		mod_list.add_child(row)
 		row.name_label.text = "%s #%d" % [m["label"], m["id"]]
+		row.set_expanded(modules_expanded)
 		rows.append({"m": m, "bar": row.bar, "pw": row.power_label, "nm": row.name_label, "row": row})
 	preview.bind(s)
 	_apply_mod_filter()
@@ -213,7 +270,56 @@ func bind_ship(s: Ship) -> void:
 func _apply_mod_filter() -> void:
 	for r in rows:
 		var cat: int = MOD_CATEGORY.get(r["m"]["type"], 0)
-		(r["row"] as Control).visible = mod_filter == 0 or cat == mod_filter
+		(r["row"] as Control).visible = modules_expanded and (mod_filter == 0 or cat == mod_filter)
+	for entry in groups:
+		var group_cat: int = MOD_CATEGORY.get(entry["type"], 0)
+		(entry["row"] as Control).visible = not modules_expanded and (mod_filter == 0 or group_cat == mod_filter)
+
+
+## Fills the grouped lines (average health, how many are alive, power or ammo) and the one-line summary.
+func _refresh_groups() -> void:
+	var damaged := 0
+	var dead := 0
+	var total := 0
+	for entry in groups:
+		var members: Array = entry["members"]
+		var hp := 0.0
+		var hp_max := 0.0
+		var alive := 0
+		var frac_sum := 0.0
+		var demand := 0.0
+		var ammo := -1
+		var heat := 0.0
+		for m in members:
+			hp += float(m["hp"])
+			hp_max += float(m["max"])
+			heat = maxf(heat, float(m["heat"]))
+			total += 1
+			if m["alive"]:
+				alive += 1
+				frac_sum += float(m["frac"])
+				demand += float(m["demand"])
+				if m["type"] == "barrel" and int(m["ammo"]) >= 0:
+					ammo = maxi(ammo, 0) + int(m["ammo"])
+				if float(m["hp"]) < float(m["max"]) * 0.999:
+					damaged += 1
+			else:
+				dead += 1
+		var bar := entry["bar"] as ProgressBar
+		bar.value = hp / maxf(hp_max, 0.001) * 100.0
+		bar.modulate = Color(1, 0.35, 0.3) if bar.value < 35.0 else Color.WHITE
+		var nm: Label = entry["nm"]
+		var pw: Label = entry["pw"]
+		if alive < members.size():
+			pw.text = "%d/%d" % [alive, members.size()] if alive > 0 else "DEAD"
+			nm.add_theme_color_override("font_color", RED)
+		else:
+			nm.remove_theme_color_override("font_color")
+			if heat >= 60.0:
+				nm.add_theme_color_override("font_color", ShipData.heat_color(heat))
+			pw.text = ("%d%%" % int(frac_sum / float(maxi(alive, 1)) * 100.0) if demand > 0.0 else "-") + (" x%d" % ammo if ammo >= 0 else "")
+	lbl_mod_summary.text = "%d modules   %d damaged   %d dead" % [total, damaged, dead]
+	lbl_mod_summary.add_theme_color_override("font_color", RED if dead > 0 else (Color(1.0, 0.8, 0.3) if damaged > 0 else AMBER))
 
 
 # ================================================================== modes and sub panel
@@ -228,6 +334,7 @@ func set_mode(m: String) -> void:
 	sub_panel.visible = true
 	sub_panel.title = m.to_upper()
 	sub_panel.queue_redraw()
+	_close_flyout(false)
 	for c in sub_body.get_children():
 		c.queue_free()
 	sub_text = null
@@ -243,11 +350,11 @@ func set_mode(m: String) -> void:
 			"Movement":
 				_wire_movement(page)
 			"Combat":
-				_wire_combat(page)
+				_wire_categories(page)
 			"Sensors":
 				_wire_sensors(page)
 			"Power & Systems":
-				_wire_power(page)
+				_wire_categories(page)
 	_refresh_mode_label()
 
 
@@ -260,23 +367,107 @@ func _wire_movement(page: Control) -> void:
 	var assist: CheckButton = page.get_node("%AssistCheck")
 	assist.button_pressed = arena.player.assist if arena.player else true
 	assist.toggled.connect(func(on: bool): arena.set_assist(on))
-	for order_button in page.get_node("%OrderGrid").get_children():
-		order_button.pressed.connect(_movement_button.bind(String(order_button.get_meta("order"))))
-	page.get_node("%AutoFacing").pressed.connect(func(): arena.set_facing_auto())
-	page.get_node("%LockHeading").pressed.connect(func(): arena.lock_heading_now())
-	page.get_node("%LockDirection").pressed.connect(func(): arena.tuner.begin("lockdir"))
-	page.get_node("%FacePoint").pressed.connect(func(): arena.tuner.begin("facepoint"))
-	var limit_value: Label = page.get_node("%SpeedValue")
-	var limit_slider: HSlider = page.get_node("%SpeedSlider")
-	limit_value.text = "%d m/s" % int(speed_limit)
-	limit_slider.value = speed_limit
-	limit_slider.value_changed.connect(func(v: float):
-		speed_limit = v
-		limit_value.text = "%d m/s" % int(v))
-	page.get_node("%StandardView").pressed.connect(func(): arena.set_map_mode(false))
-	page.get_node("%TacticalMap").pressed.connect(func(): arena.set_map_mode(true))
-	page.get_node("%CenterMap").pressed.connect(func(): arena.rig.map_follow = true)
-	page.get_node("%GoToCursor").pressed.connect(func(): arena._go_to_cursor())
+	_wire_categories(page)
+
+
+## Category buttons of a mode page: each slides a small tab out of the sub panel (press again to close it).
+func _wire_categories(page: Control) -> void:
+	_cat_buttons.clear()
+	for category_button in page.get_node("%Categories").get_children():
+		_cat_buttons.append(category_button)
+		var category := String(category_button.get_meta("category"))
+		category_button.pressed.connect(_on_category.bind(category))
+
+
+func _on_category(category: String) -> void:
+	if flyout.visible and _fly_category == category:
+		_close_flyout()
+		return
+	_open_flyout(category)
+
+
+func _open_flyout(category: String) -> void:
+	for c in flyout.body.get_children():
+		c.queue_free()
+	weapon_list = null
+	_fly_category = category
+	flyout.title = category.to_upper()
+	flyout.queue_redraw()
+	var page: Control = FLY_SCENES[category].instantiate()
+	flyout.body.add_child(page)
+	match category:
+		"Move":
+			for order_button in page.get_node("%OrderList").get_children():
+				order_button.pressed.connect(_movement_button.bind(String(order_button.get_meta("order"))))
+		"Face":
+			page.get_node("%AutoFacing").pressed.connect(func(): arena.set_facing_auto())
+			page.get_node("%LockHeading").pressed.connect(func(): arena.lock_heading_now())
+			page.get_node("%LockDirection").pressed.connect(func(): arena.tuner.begin("lockdir"))
+			page.get_node("%FacePoint").pressed.connect(func(): arena.tuner.begin("facepoint"))
+			page.get_node("%FaceShip").pressed.connect(_movement_button.bind("lookat"))
+		"Speed":
+			var limit_value: Label = page.get_node("%SpeedValue")
+			var limit_slider: HSlider = page.get_node("%SpeedSlider")
+			limit_value.text = "%d m/s" % int(speed_limit)
+			limit_slider.value = speed_limit
+			limit_slider.value_changed.connect(func(v: float):
+				speed_limit = v
+				limit_value.text = "%d m/s" % int(v))
+		"View":
+			page.get_node("%StandardView").pressed.connect(func(): arena.set_map_mode(false))
+			page.get_node("%TacticalMap").pressed.connect(func(): arena.set_map_mode(true))
+			page.get_node("%CenterMap").pressed.connect(func(): arena.rig.map_follow = true)
+			page.get_node("%GoToCursor").pressed.connect(func(): arena._go_to_cursor())
+		"Target":
+			page.get_node("%LockTarget").pressed.connect(func(): arena.lock_target())
+			page.get_node("%ClearLock").pressed.connect(func(): arena.clear_lock())
+		"Turrets":
+			weapon_list = page.get_node("%WeaponList")
+			weapon_list.multi_selected.connect(func(_i: int, _on: bool): _weapon_list_changed())
+			weapon_list.item_selected.connect(func(_i: int): _weapon_list_changed())
+			for quick_button in page.get_node("%QuickGrid").get_children():
+				var kind := String(quick_button.get_meta("select"))
+				quick_button.pressed.connect(func(): arena.select_weapons(kind))
+			refresh_weapons()
+		"Switches":
+			for switch_button in page.get_node("%SwitchList").get_children():
+				var key := String(switch_button.get_meta("switch"))
+				switch_button.button_pressed = bool(arena.player.switches[key]) if arena.player else true
+				switch_button.toggled.connect(func(on: bool): arena.player.switches[key] = on)
+		"Assign":
+			page.get_node("%PickShip").pressed.connect(func(): arena.tuner.begin("wpick"))
+			page.get_node("%NearestEnemy").pressed.connect(func(): arena.assign_nearest())
+			page.get_node("%LockedTarget").pressed.connect(func(): arena.assign_weapons(null, "main"))
+			page.get_node("%CursorAim").pressed.connect(func(): arena.assign_weapons(null, "cursor"))
+	for category_button in _cat_buttons:
+		(category_button as Button).set_pressed_no_signal(String(category_button.get_meta("category")) == category)
+	# slide out from behind the sub panel, to its left
+	if _fly_tween != null and _fly_tween.is_valid():
+		_fly_tween.kill()
+	if not flyout.visible:
+		flyout.visible = true
+		flyout.modulate.a = 0.0
+		flyout.position.x = -60.0
+	_fly_tween = create_tween().set_parallel(true)
+	_fly_tween.tween_property(flyout, "position:x", -308.0, 0.2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_fly_tween.tween_property(flyout, "modulate:a", 1.0, 0.15)
+
+
+func _close_flyout(animate := true) -> void:
+	_fly_category = ""
+	weapon_list = null
+	for category_button in _cat_buttons:
+		if is_instance_valid(category_button):
+			(category_button as Button).set_pressed_no_signal(false)
+	if _fly_tween != null and _fly_tween.is_valid():
+		_fly_tween.kill()
+	if animate and flyout.visible:
+		_fly_tween = create_tween().set_parallel(true)
+		_fly_tween.tween_property(flyout, "position:x", -60.0, 0.15)
+		_fly_tween.tween_property(flyout, "modulate:a", 0.0, 0.15)
+		_fly_tween.chain().tween_callback(func(): flyout.visible = false)
+	else:
+		flyout.visible = false
 
 
 func _movement_button(k: String) -> void:
@@ -302,22 +493,6 @@ func restore_sub() -> void:
 		sub_panel.queue_redraw()
 		_refresh_sub()
 	_sub_was_open = false
-
-
-func _wire_combat(page: Control) -> void:
-	page.get_node("%LockTarget").pressed.connect(func(): arena.lock_target())
-	page.get_node("%ClearLock").pressed.connect(func(): arena.clear_lock())
-	weapon_list = page.get_node("%WeaponList")
-	weapon_list.multi_selected.connect(func(_i: int, _on: bool): _weapon_list_changed())
-	weapon_list.item_selected.connect(func(_i: int): _weapon_list_changed())
-	for quick_button in page.get_node("%QuickGrid").get_children():
-		var kind := String(quick_button.get_meta("select"))
-		quick_button.pressed.connect(func(): arena.select_weapons(kind))
-	page.get_node("%PickShip").pressed.connect(func(): arena.tuner.begin("wpick"))
-	page.get_node("%NearestEnemy").pressed.connect(func(): arena.assign_nearest())
-	page.get_node("%LockedTarget").pressed.connect(func(): arena.assign_weapons(null, "main"))
-	page.get_node("%CursorAim").pressed.connect(func(): arena.assign_weapons(null, "cursor"))
-	refresh_weapons()
 
 
 func _weapon_list_changed() -> void:
@@ -356,11 +531,10 @@ func _wire_sensors(page: Control) -> void:
 	page.get_node("%ZoomOut").pressed.connect(func(): radar_zoom = minf(8000.0, radar_zoom * 2.0))
 
 
-func _wire_power(page: Control) -> void:
-	for switch_button in page.get_node("%SwitchRow").get_children():
-		var key := String(switch_button.get_meta("switch"))
-		switch_button.button_pressed = bool(arena.player.switches[key]) if arena.player else true
-		switch_button.toggled.connect(func(on: bool): arena.player.switches[key] = on)
+func _set_fly_text(node_name: String, text: String) -> void:
+	var label := flyout.body.find_child(node_name, true, false) as RichTextLabel
+	if label != null:
+		label.text = text
 
 
 func _refresh_sub() -> void:
@@ -369,17 +543,18 @@ func _refresh_sub() -> void:
 	var t := ""
 	match mode:
 		"Movement":
-			t += "Order: [color=#ffe680]%s[/color]\n" % arena.order_text()
-			t += "Facing: [color=#ffe680]%s[/color]\n" % arena.facing_text()
 			var vl := ship.global_transform.basis.inverse() * ship.linear_velocity
-			t += "Velocity (local)  right %.1f   up %.1f   fwd %.1f  m/s\n" % [vl.x, vl.y, -vl.z]
-			t += "Speed %.1f m/s    Angular %.2f rad/s\n" % [ship.linear_velocity.length(), ship.angular_velocity.length()]
-			t += "Thrust  fwd %.0f  back %.0f  right %.0f  left %.0f  up %.0f  down %.0f kN\n" % [ship.caps[0], ship.caps[1], ship.caps[2], ship.caps[3], ship.caps[4], ship.caps[5]]
-			t += "RCS %.0f kN (10%% of best vector)   Mass %.0f t\n" % [ship.rcs_cap, ship.mass]
+			t += "Order    [color=#ffe680]%s[/color]\n" % arena.order_text()
+			t += "Facing   [color=#ffe680]%s[/color]\n" % arena.facing_text()
+			t += "Speed    [color=#ffe680]%.0f m/s[/color]    fwd %.0f   side %.0f   up %.0f" % [ship.linear_velocity.length(), -vl.z, vl.x, vl.y]
+			if flyout.visible and _fly_category == "Speed":
+				var info := flyout.body.find_child("SpeedInfo", true, false) as RichTextLabel
+				if info != null:
+					info.text = "Thrust  fwd %.0f  back %.0f  right %.0f\n        left %.0f  up %.0f  down %.0f kN\nRCS %.0f kN    Mass %.0f t\nTurning %.2f rad/s" % [ship.caps[0], ship.caps[1], ship.caps[2], ship.caps[3], ship.caps[4], ship.caps[5], ship.rcs_cap, ship.mass, ship.angular_velocity.length()]
 
 		"Combat":
 			refresh_weapons()
-			t += "%d turret(s) selected\n" % arena.sel_weapons.size()
+			t += "Turrets selected   [color=#ffe680]%d[/color]\n" % arena.sel_weapons.size()
 			if ship.target != null and is_instance_valid(ship.target) and ship.target.alive:
 				t += "Main lock: [color=#ffe680]%s[/color]  %d m  hull %d%%" % [ship.target.name, int(ship.global_position.distance_to(ship.target.global_position)), int(ship.target.hull_hp / ship.target.hull_hp_max * 100.0)]
 			else:
@@ -398,20 +573,26 @@ func _refresh_sub() -> void:
 				var col := "#ff4030" if o.team != ship.team else "#40f266"
 				t += "[color=%s]%s[/color]  %s  %d m  bearing %d  hull %d%%\n" % [col, o.name, o.stats["class"], int(d), int(rad_to_deg(atan2(l.x, -l.z))), int(o.hull_hp / o.hull_hp_max * 100.0)]
 		"Power & Systems":
-			t += "Supply %.0f MW   Demand %.0f MW   Satisfied %d%%\n\n" % [ship.power_supply, ship.power_demand, int(ship.power_frac * 100.0)]
-			var consumers: Array = []
-			for m in ship.mods:
-				if float(m["demand"]) > 0.0:
-					consumers.append(m)
-			consumers.sort_custom(func(a, b): return float(a["prio"]) < float(b["prio"]))
-			for m in consumers:
-				t += "%s #%d   %.1f MW   %d%%\n" % [m["label"], m["id"], m["demand"], int(float(m["frac"]) * 100.0)]
-			t += "\nHEAT   hull %d%%   hottest %s   heat centre z %+.1f m\n" % [int(ship.hull_temp), ("%s #%d %d%%" % [ship.heat_hottest["label"], ship.heat_hottest["id"], int(ship.heat_peak)]) if not ship.heat_hottest.is_empty() else "-", ship.heat_centroid.z]
-			var hot: Array = ship.mods.duplicate()
-			hot.sort_custom(func(a, b): return float(a["heat"]) > float(b["heat"]))
-			for i in range(mini(4, hot.size())):
-				var hm: Dictionary = hot[i]
-				t += "%s #%d   %d%%   %.1f MW heat%s\n" % [hm["label"], hm["id"], int(float(hm["heat"])), float(hm["hwaste"]), "   OUTPUT -%d%%" % int((1.0 - float(hm["hfrac"])) * 100.0) if float(hm["hfrac"]) < 0.99 else ""]
+			t += "Power    [color=#ffe680]%.0f / %.0f MW[/color]   satisfied %d%%\n" % [ship.power_supply, ship.power_demand, int(ship.power_frac * 100.0)]
+			t += "Hull heat   [color=#ffe680]%d%%[/color]   hottest %s" % [int(ship.hull_temp), (("%s #%d %d%%" % [ship.heat_hottest["label"], ship.heat_hottest["id"], int(ship.heat_peak)]) if not ship.heat_hottest.is_empty() else "-")]
+			if flyout.visible and _fly_category == "Consumers":
+				var consumers: Array = []
+				for m in ship.mods:
+					if float(m["demand"]) > 0.0:
+						consumers.append(m)
+				consumers.sort_custom(func(a, b): return float(a["prio"]) < float(b["prio"]))
+				var use_text := ""
+				for m in consumers:
+					use_text += "%s #%d   %.1f MW   %d%%\n" % [m["label"], m["id"], m["demand"], int(float(m["frac"]) * 100.0)]
+				_set_fly_text("ConsumerInfo", use_text)
+			elif flyout.visible and _fly_category == "Heat":
+				var hot: Array = ship.mods.duplicate()
+				hot.sort_custom(func(a, b): return float(a["heat"]) > float(b["heat"]))
+				var heat_text := "Heat centre z %+.1f m\n" % ship.heat_centroid.z
+				for i in range(mini(6, hot.size())):
+					var hm: Dictionary = hot[i]
+					heat_text += "%s #%d   %d%%   %.1f MW heat%s\n" % [hm["label"], hm["id"], int(float(hm["heat"])), float(hm["hwaste"]), "   OUTPUT -%d%%" % int((1.0 - float(hm["hfrac"])) * 100.0) if float(hm["hfrac"]) < 0.99 else ""]
+				_set_fly_text("HeatInfo", heat_text)
 	sub_text.text = t
 
 
@@ -490,6 +671,7 @@ func _process(delta: float) -> void:
 			if m["type"] == "barrel" and int(m["ammo"]) >= 0:
 				extra = " x%d" % int(m["ammo"])
 			pw.text = ("%d%%" % int(float(m["frac"]) * 100.0) if float(m["demand"]) > 0.0 else "-") + extra
+	_refresh_groups()
 	var f := ship.forward()
 	var stuck := ship.alive and not ship.can_move()
 	if not ship.alive:

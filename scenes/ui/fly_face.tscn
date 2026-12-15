@@ -1,0 +1,53 @@
+[gd_scene load_steps=1 format=3]
+
+
+[node name="FlyFace" type="VBoxContainer"]
+size_flags_vertical = 3
+theme_override_constants/separation = 5
+
+[node name="FaceHint" type="Label" parent="."]
+layout_mode = 2
+text = "Where the nose points while the ship moves."
+theme_override_font_sizes/font_size = 12
+autowrap_mode = 3
+
+[node name="AutoFacing" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+custom_minimum_size = Vector2(0, 26)
+text = "Auto (travel direction)"
+theme_override_font_sizes/font_size = 13
+
+[node name="LockHeading" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+custom_minimum_size = Vector2(0, 26)
+text = "Lock current heading"
+theme_override_font_sizes/font_size = 13
+
+[node name="LockDirection" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+custom_minimum_size = Vector2(0, 26)
+text = "Lock a direction..."
+theme_override_font_sizes/font_size = 13
+
+[node name="FacePoint" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+custom_minimum_size = Vector2(0, 26)
+text = "Face a point..."
+theme_override_font_sizes/font_size = 13
+
+[node name="FaceShip" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+custom_minimum_size = Vector2(0, 26)
+text = "Face a ship..."
+theme_override_font_sizes/font_size = 13
+metadata/order = "lookat"

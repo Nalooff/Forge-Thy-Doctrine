@@ -1,0 +1,45 @@
+[gd_scene load_steps=1 format=3]
+
+
+[node name="FlySwitches" type="VBoxContainer"]
+size_flags_vertical = 3
+theme_override_constants/separation = 5
+
+[node name="SwitchHint" type="Label" parent="."]
+layout_mode = 2
+text = "Switched-off systems stop drawing power."
+theme_override_font_sizes/font_size = 12
+autowrap_mode = 3
+
+[node name="SwitchList" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Switch_Thrusters" type="CheckButton" parent="SwitchList"]
+layout_mode = 2
+focus_mode = 0
+text = "Thrusters"
+theme_override_font_sizes/font_size = 13
+metadata/switch = "thrusters"
+
+[node name="Switch_Weapons" type="CheckButton" parent="SwitchList"]
+layout_mode = 2
+focus_mode = 0
+text = "Weapons"
+theme_override_font_sizes/font_size = 13
+metadata/switch = "weapons"
+
+[node name="Switch_Radar" type="CheckButton" parent="SwitchList"]
+layout_mode = 2
+focus_mode = 0
+text = "Radar"
+theme_override_font_sizes/font_size = 13
+metadata/switch = "radar"
+
+[node name="Switch_Gyro" type="CheckButton" parent="SwitchList"]
+layout_mode = 2
+focus_mode = 0
+text = "Gyro"
+theme_override_font_sizes/font_size = 13
+metadata/switch = "gyro"

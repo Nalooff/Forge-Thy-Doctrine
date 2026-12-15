@@ -1262,7 +1262,7 @@ func _draw_overlay() -> void:
 	if ship == null or not is_instance_valid(ship):
 		return
 	var font: Font = UiStyle.body_font()
-	var fs := 10 if expanded else 8
+	var fs := 14 if expanded else 12
 	# links / power lines, thick and above the 3D
 	for sg in sys_segs:
 		var pa: Vector3 = sg[0]
@@ -1293,7 +1293,7 @@ func _draw_overlay() -> void:
 				txt = "%s %d%%" % [ABBR.get(String(m["type"]), "?"), int(float(m["heat"]))]
 			Hud.outlined(layer2d, txt, sp + Vector2(-10, 3), fs, _module_color(m).lightened(0.45))
 	# status line above the bottom bar
-	Hud.outlined(layer2d, _status_line(), Vector2(5, layer2d.size.y - 23), fs, Color(1.0, 0.8, 0.4))
+	Hud.outlined(layer2d, _status_line(), Vector2(5, layer2d.size.y - 34), fs, Color(1.0, 0.8, 0.4))
 	# info card: what is under the mouse, else the pinned part
 	var shown := hover if not hover.is_empty() else selected
 	if not shown.is_empty():
@@ -1363,8 +1363,8 @@ func _btn(text: String, parent: Control, cb: Callable, toggle := false, pressed 
 	b.toggle_mode = toggle
 	b.button_pressed = pressed
 	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_font_size_override("font_size", 8)
-	b.custom_minimum_size = Vector2(0, 15)
+	b.add_theme_font_size_override("font_size", 12)
+	b.custom_minimum_size = Vector2(0, 22)
 	for st in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
 		b.add_theme_stylebox_override(st, _btn_style(st))
 	b.add_theme_color_override("font_pressed_color", Color(0.05, 0.02, 0.01))
@@ -1404,7 +1404,7 @@ func _build_ui() -> void:
 		hb.anchor_bottom = 1.0
 		hb.offset_left = 3
 		hb.offset_right = -3
-		hb.offset_top = -19
+		hb.offset_top = -28
 		hb.offset_bottom = -2
 		hb.add_theme_constant_override("separation", 2)
 		ui.add_child(hb)
@@ -1422,7 +1422,7 @@ func _build_controls() -> void:
 	var b1: HBoxContainer = bars[EXPLODED]
 	var sl := Label.new()
 	sl.text = "Spread"
-	sl.add_theme_font_size_override("font_size", 8)
+	sl.add_theme_font_size_override("font_size", 12)
 	b1.add_child(sl)
 	var hs := HSlider.new()
 	hs.min_value = 0.0
@@ -1431,7 +1431,7 @@ func _build_controls() -> void:
 	hs.value = spread
 	hs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hs.custom_minimum_size = Vector2(40, 12)
+	hs.custom_minimum_size = Vector2(50, 16)
 	hs.focus_mode = Control.FOCUS_NONE
 	hs.value_changed.connect(func(v: float): spread = v)
 	b1.add_child(hs)
@@ -1440,7 +1440,7 @@ func _build_controls() -> void:
 	# Onion: deck count, ghost, labels
 	var b2: HBoxContainer = bars[ONION]
 	decks_label = Label.new()
-	decks_label.add_theme_font_size_override("font_size", 8)
+	decks_label.add_theme_font_size_override("font_size", 12)
 	b2.add_child(decks_label)
 	_btn("-", b2, func(): set_layers(layers - 1))
 	_btn("+", b2, func(): set_layers(layers + 1))
@@ -1462,7 +1462,7 @@ func _build_controls() -> void:
 	tool_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tool_row.anchor_left = 1.0
 	tool_row.anchor_right = 1.0
-	tool_row.offset_left = -62
+	tool_row.offset_left = -96
 	tool_row.offset_right = -3
 	tool_row.offset_top = 3
 	tool_row.add_theme_constant_override("separation", 2)
@@ -1491,13 +1491,13 @@ func _build_controls() -> void:
 	layer_slider.value = layer
 	layer_slider.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layer_slider.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	layer_slider.custom_minimum_size = Vector2(14, 30)
+	layer_slider.custom_minimum_size = Vector2(18, 40)
 	layer_slider.focus_mode = Control.FOCUS_NONE
 	layer_slider.value_changed.connect(func(v: float): if int(v) != layer: set_layer(int(v)))
 	layer_box.add_child(layer_slider)
 	_btn("Dn", layer_box, func(): set_layer(layer - 1))
 	layer_label = Label.new()
-	layer_label.add_theme_font_size_override("font_size", 8)
+	layer_label.add_theme_font_size_override("font_size", 12)
 	layer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layer_box.add_child(layer_label)
 	_apply_view()

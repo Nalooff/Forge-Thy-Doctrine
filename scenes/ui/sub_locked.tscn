@@ -8,9 +8,11 @@ theme_override_constants/separation = 3
 [node name="NeedsLabel" type="Label" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 17
+autowrap_mode = 3
 
 [node name="NoteLabel" type="Label" parent="."]
 layout_mode = 2
-text = "Every mode is always listed on the console (design doc 4.2);\nthis one stays inactive until that system exists."
-theme_override_font_sizes/font_size = 10
+text = "Every mode is always listed on the console (design doc 4.2); this one stays inactive until that system exists."
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
