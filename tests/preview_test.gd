@@ -27,7 +27,7 @@ func _initialize() -> void:
 
 func _run(ar: Node, nm: String) -> void:
 	var hud = ar.hud
-	var pv = hud.preview
+	var pv = hud.status.preview
 	pv.size = Vector2(300, 220)
 	var s: Ship = ar.player
 	check(pv.items.size() == s.mods.size() and pv.sections.size() == s.bp["rings"].size() - 1, "[%s] model built: %d modules, %d hull sections" % [nm, pv.items.size(), pv.sections.size()])
@@ -168,8 +168,8 @@ func _run(ar: Node, nm: String) -> void:
 	pv.refresh()
 
 	# ---- expand button resizes Panel 1 and back
-	var before: float = hud.p1.anchor_top
+	var before: float = hud.status.panel.anchor_top
 	pv._toggle_expand()
-	check(hud.p1.anchor_top < before, "[%s] Expand grows Panel 1" % nm)
+	check(hud.status.panel.anchor_top < before, "[%s] Expand grows Panel 1" % nm)
 	pv._toggle_expand()
-	check(is_equal_approx(hud.p1.anchor_top, before), "[%s] Shrink restores Panel 1" % nm)
+	check(is_equal_approx(hud.status.panel.anchor_top, before), "[%s] Shrink restores Panel 1" % nm)

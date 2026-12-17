@@ -47,9 +47,9 @@ func _initialize() -> void:
 	var c := vp * 0.5 + Vector2(0, 120)
 
 	# --- drive to point: plane, look preview, Alt height, click to go
-	ar.hud.set_mode("Movement")
+	ar.hud.sub.set_mode("Movement")
 	ar.tuner.begin("point")
-	check(ar.tuner.active and not ar.hud.sub_open, "Drive to point: tuning starts and hides the sub panel")
+	check(ar.tuner.active and not ar.hud.sub.open, "Drive to point: tuning starts and hides the sub panel")
 	motion(c)
 	check(ar.tuner.look_point() != null, "ship looks at the cursor point on the plane")
 	var y0: float = ar.tuner.plane_y
@@ -60,7 +60,7 @@ func _initialize() -> void:
 	click(c, false)
 	check(not ar.tuner.active and ar.order == "goto" and ar.has_wp, "click confirms and the ship drives to the point")
 	check(absf(ar.waypoint.y - ar.tuner.plane_y) < 0.5, "destination altitude = chosen plane altitude")
-	check(ar.hud.sub_open, "sub panel comes back after confirming")
+	check(ar.hud.sub.open, "sub panel comes back after confirming")
 	# --- optional final heading by click-drag
 	ar.tuner.begin("point")
 	motion(c)

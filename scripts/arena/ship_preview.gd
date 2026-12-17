@@ -70,6 +70,32 @@ void fragment() {
 }
 """
 
+## The hull in "Solid" mode: opaque (no ALPHA is written, so the renderer treats it as a solid, writes depth and sorts by
+## depth), so the outside of the ship looks like it does in the game. Back faces (only seen through an onion cut) stay dark.
+const SOLID_SRC := """
+shader_type spatial;
+render_mode cull_disabled, depth_draw_opaque;
+uniform vec4 col : source_color = vec4(0.6, 0.55, 0.5, 1.0);
+uniform vec4 back_col : source_color = vec4(0.12, 0.06, 0.04, 1.0);
+uniform float emit = 0.25;
+uniform float clip_y = 1.0e9;
+uniform float dim_y = -1.0e9;
+varying vec3 wpos;
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	if (wpos.y > clip_y) {
+		discard;
+	}
+	vec3 c = FRONT_FACING ? col.rgb : back_col.rgb;
+	float k = wpos.y < dim_y ? 0.45 : 1.0;
+	ALBEDO = c * k;
+	EMISSION = c * emit * k;
+	ROUGHNESS = 0.7;
+}
+"""
+
 const LINE_SRC := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never;
@@ -100,6 +126,7 @@ void fragment() {
 
 static var _skin_shaders := {}
 static var _line_shader: Shader
+static var _solid_shader: Shader
 static var _wire_cache: ArrayMesh
 
 var ship: Ship
@@ -187,6 +214,13 @@ static func _skin_shader(depth_always: bool) -> Shader:
 		sh.code = SKIN_SRC.replace("@DEPTH@", "depth_draw_always" if depth_always else "depth_draw_opaque")
 		_skin_shaders[key] = sh
 	return _skin_shaders[key]
+
+
+static func _solid_hull_shader() -> Shader:
+	if _solid_shader == null:
+		_solid_shader = Shader.new()
+		_solid_shader.code = SOLID_SRC
+	return _solid_shader
 
 
 static func _lines_shader() -> Shader:
@@ -787,6 +821,7 @@ func _apply_view() -> void:
 	for sc in sections:
 		(sc["skin"] as MeshInstance3D).visible = hull_mode <= 1
 		(sc["wire"] as MeshInstance3D).visible = hull_mode != 3
+		(sc["mat"] as ShaderMaterial).shader = _solid_hull_shader() if hull_mode == 1 else _skin_shader(false)
 	_hull_btn_text()
 
 
@@ -825,7 +860,8 @@ func refresh() -> void:
 		mat.set_shader_parameter("col", hc)
 		mat.set_shader_parameter("alpha_mul", a_mul + (0.14 if hov else 0.0) + (0.08 if sel else 0.0))
 		mat.set_shader_parameter("rim", rim + (1.3 if hov else 0.0) + (0.6 if sel else 0.0))
-		mat.set_shader_parameter("emit", 0.25)
+		# solid has no alpha or rim to show the hover / pin: it glows a little instead
+		mat.set_shader_parameter("emit", 0.25 + ((0.3 if hov else 0.0) + (0.2 if sel else 0.0) if hull_mode == 1 else 0.0))
 		mat.set_shader_parameter("clip_y", cy)
 		mat.set_shader_parameter("dim_y", dy)
 		var wm: ShaderMaterial = sc["wmat"]

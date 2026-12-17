@@ -64,7 +64,7 @@ func begin(k: String) -> void:
 	step = "ship" if k in ["chase", "orbit", "lookat", "follow", "facepoint", "wpick"] else "plane"
 	has_hover = false
 	_update_banner()
-	arena.hud.hide_sub()
+	arena.hud.sub.hide_page()
 
 
 func _end(aborted: bool) -> void:
@@ -76,7 +76,7 @@ func _end(aborted: bool) -> void:
 		arena.order_p = _prev_p
 	if _im != null:
 		_im.clear_surfaces()
-	arena.hud.restore_sub()
+	arena.hud.sub.restore_page()
 
 
 func abort() -> void:

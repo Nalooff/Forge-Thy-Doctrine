@@ -1,14 +1,14 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=19 format=3 uid="uid://bka6sa0upxsam"]
 
-[ext_resource type="Script" path="res://scripts/arena/arena.gd" id="1_arena"]
-[ext_resource type="Script" path="res://scripts/world/world_space.gd" id="2_world"]
-[ext_resource type="Shader" path="res://assets/shaders/space_sky.gdshader" id="3_sky"]
-[ext_resource type="Script" path="res://scripts/world/map_streamer.gd" id="4_streamer"]
-[ext_resource type="Script" path="res://scripts/world/far_backdrop.gd" id="5_backdrop"]
-[ext_resource type="Script" path="res://scripts/arena/cam_rig.gd" id="6_rig"]
-[ext_resource type="Script" path="res://scripts/arena/tactical_view.gd" id="7_tactical"]
-[ext_resource type="Script" path="res://scripts/arena/waypoint_viz.gd" id="8_viz"]
-[ext_resource type="Script" path="res://scripts/arena/order_tuner.gd" id="9_tuner"]
+[ext_resource type="Script" uid="uid://cr2vipyhe3anv" path="res://scripts/arena/arena.gd" id="1_arena"]
+[ext_resource type="Script" uid="uid://b3wsjtluf68mk" path="res://scripts/world/world_space.gd" id="2_world"]
+[ext_resource type="Shader" uid="uid://c0odqu4n0cyjg" path="res://assets/shaders/space_sky.gdshader" id="3_sky"]
+[ext_resource type="Script" uid="uid://dtkdx7btwby2d" path="res://scripts/world/map_streamer.gd" id="4_streamer"]
+[ext_resource type="Script" uid="uid://ctuo6c4n6d5a8" path="res://scripts/world/far_backdrop.gd" id="5_backdrop"]
+[ext_resource type="Script" uid="uid://dgnpqmi5nmp75" path="res://scripts/arena/cam_rig.gd" id="6_rig"]
+[ext_resource type="Script" uid="uid://b8x228w0pq8mx" path="res://scripts/arena/tactical_view.gd" id="7_tactical"]
+[ext_resource type="Script" uid="uid://blwd7q4b8sqhp" path="res://scripts/arena/waypoint_viz.gd" id="8_viz"]
+[ext_resource type="Script" uid="uid://ci4v6s8ojbbn5" path="res://scripts/arena/order_tuner.gd" id="9_tuner"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="10_hud"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
@@ -28,24 +28,24 @@ ambient_light_energy = 0.6
 tonemap_mode = 2
 glow_enabled = true
 
-[sub_resource type="ImmediateMesh" id="ImmediateMesh_tactical"]
-
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tactical"]
+no_depth_test = true
 shading_mode = 0
+disable_fog = true
 vertex_color_use_as_albedo = true
 vertex_color_is_srgb = true
+
+[sub_resource type="ImmediateMesh" id="ImmediateMesh_tactical"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_overlay"]
+transparency = 1
 no_depth_test = true
-disable_fog = true
+shading_mode = 0
+vertex_color_use_as_albedo = true
 
 [sub_resource type="ImmediateMesh" id="ImmediateMesh_viz"]
 
 [sub_resource type="ImmediateMesh" id="ImmediateMesh_tuner"]
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_overlay"]
-transparency = 1
-shading_mode = 0
-vertex_color_use_as_albedo = true
-no_depth_test = true
 
 [node name="Arena" type="Node3D"]
 script = ExtResource("1_arena")

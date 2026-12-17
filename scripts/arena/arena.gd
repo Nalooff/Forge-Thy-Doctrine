@@ -351,7 +351,7 @@ func _on_died(s: Ship, k: Ship) -> void:
 func respawn_now() -> void:
 	if player != null and player.alive:
 		return
-	var idx := hud.respawn_pick.selected
+	var idx := hud.respawn_choice()
 	var all: Array = ShipLibrary.all_ships()
 	if idx >= 0 and idx < all.size():
 		player_bp = all[idx]["bp"]
@@ -753,7 +753,7 @@ func select_weapons(kind: String) -> void:
 		if pick:
 			out.append(u["id"])
 	sel_weapons = out
-	hud.refresh_weapons()
+	hud.flyout.refresh_weapons()
 	if kind == "best" and out.is_empty():
 		hud.say("No turret can hit a target right now", Color(1, 0.8, 0.3))
 
@@ -779,7 +779,7 @@ func assign_weapons(t: Ship, fire_mode: String) -> void:
 			hud.say("%d turret(s) follow the cursor" % n, Color(1.0, 0.8, 0.3))
 		_:
 			hud.say("%d turret(s) follow the locked target" % n, Color(1.0, 0.8, 0.3))
-	hud.refresh_weapons()
+	hud.flyout.refresh_weapons()
 
 
 func assign_nearest() -> void:
@@ -1050,7 +1050,7 @@ func _physics_process(delta: float) -> void:
 			b.update(delta)
 	if mode == "freematch" and respawn_t > 0.0 and player != null and not player.alive:
 		respawn_t -= delta
-		hud.respawn_lbl.text = "Ship destroyed. Respawn in %d s" % ceili(maxf(respawn_t, 0.0)) if respawn_t > 0.0 else "Ready - pick a ship and respawn"
+		hud.set_respawn_text("Ship destroyed. Respawn in %d s" % ceili(maxf(respawn_t, 0.0)) if respawn_t > 0.0 else "Ready - pick a ship and respawn")
 		if respawn_t <= 0.0:
 			respawn_t = 0.0001
 	if player == null or not player.alive or paused:

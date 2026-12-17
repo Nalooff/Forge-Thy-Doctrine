@@ -137,15 +137,15 @@ func _initialize() -> void:
 		await process_frame
 	var s: Ship = ar.player
 	var hud = ar.hud
-	var pv = hud.preview
+	var pv = hud.status.preview
 	var thr: Dictionary = s.mods_of("thruster")[0]
 	thr["heat"] = 92.0
 	s.hull_temp = 60.0
 	for i in 40:
 		await physics_frame
 		await process_frame
-	check(float(hud.bar_heat.value) > 0.6, "HEAT gauge follows the hottest module (%.2f)" % float(hud.bar_heat.value))
-	check(hud._heat_warned.size() >= 1, "an overheating warning was raised once")
+	check(float(hud.status.heat_bar.value) > 0.6, "HEAT gauge follows the hottest module (%.2f)" % float(hud.status.heat_bar.value))
+	check(hud.status._heat_warned.size() >= 1, "an overheating warning was raised once")
 	pv.set_view(pv.SYSTEMS)
 	pv.sys_mode = 2
 	pv._apply_view()
@@ -162,9 +162,9 @@ func _initialize() -> void:
 		has_heat = has_heat or String(l["t"]).begins_with("Heat")
 	check(has_heat and String(lines[1]["t"]).begins_with("OVERHEATING"), "module card shows the heat line and the OVERHEATING status (%s)" % String(lines[1]["t"]))
 	check(pv._status_line().begins_with("hull") and pv._status_line().contains("hot"), "Panel 1 header: %s" % pv._status_line())
-	hud.set_mode("Power & Systems")
-	hud._refresh_sub()
-	check(String(hud.sub_text.text).contains("HEAT"), "Power & Systems panel lists the heat")
+	hud.sub.set_mode("Power & Systems")
+	hud.sub.refresh()
+	check(String(hud.sub.text.text).contains("HEAT"), "Power & Systems panel lists the heat")
 	ar.queue_free()
 	await process_frame
 	print("FAILS: %d" % fails)

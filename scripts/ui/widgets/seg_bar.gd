@@ -1,23 +1,47 @@
 class_name SegBar
-extends Control
-## Vertical segmented gauge (hull, power, thrust, weapons, heat).
+extends VBoxContainer
+## Vertical segmented gauge (hull, power, thrust, weapons, heat). Scene: scenes/ui/widgets/seg_bar.tscn
+## (12 TextureRect cells + a caption). It stretches with whatever container it sits in; set `value` (0..1).
 
-var value := 0.0
-@export var label := ""
-@export var col := Hud.ORANGE
-@export var warn := false
-@export var cells := 12
+@export var label := "":
+	set(v):
+		label = v
+		if is_node_ready():
+			caption.text = v
+@export var col := Hud.ORANGE:
+	set(v):
+		col = v
+		_refresh()
+@export var warn := false:
+	set(v):
+		warn = v
+		_refresh()
+var value := 0.0:
+	set(v):
+		if is_equal_approx(v, value):
+			return
+		value = v
+		_refresh()
+@onready var cells_box: Control = %Cells
+@onready var caption: Label = %Caption
+const LIT := preload("res://assets/ui/hud/seg_lit.png")
+const DIM := preload("res://assets/ui/hud/seg_dim.png")
 
-func _draw() -> void:
-	var h := size.y - 16.0
-	var ch := h / float(cells)
+
+func _ready() -> void:
+	caption.text = label
+	_refresh()
+
+
+func _refresh() -> void:
+	if not is_node_ready():
+		return
 	var lit_col := col
 	if warn:
 		lit_col = Hud.RED if value < 0.25 else (Hud.AMBER if value < 0.5 else col)
-	draw_rect(Rect2(-1, -1, size.x + 2, h + 2), Color(0, 0, 0))
-	draw_rect(Rect2(0, 0, size.x, h), Color(0.05, 0.025, 0.02))
-	for i in cells:
-		var lit := float(i) / float(cells) < value - 0.001
-		var y := h - float(i + 1) * ch
-		draw_rect(Rect2(2, y + 1.0, size.x - 4, ch - 1.5), lit_col if lit else Color(0.14, 0.07, 0.05))
-	Hud.outlined(self, label, Vector2(0, size.y - 2), 9, Hud.AMBER, size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	var n := cells_box.get_child_count()
+	for i in n:
+		var cell := cells_box.get_child(n - 1 - i) as TextureRect   # the first child is the top cell
+		var lit := float(i) / float(n) < value - 0.001
+		cell.texture = LIT if lit else DIM
+		cell.modulate = lit_col if lit else Color.WHITE

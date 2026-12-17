@@ -1,0 +1,107 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/widgets/seg_bar.gd" id="1_seg"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/seg_dim.png" id="2_dim"]
+
+[node name="SegBar" type="VBoxContainer"]
+custom_minimum_size = Vector2(17, 60)
+theme_override_constants/separation = 1
+script = ExtResource("1_seg")
+
+[node name="Cells" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+mouse_filter = 2
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 0
+
+[node name="Cell00" type="TextureRect" parent="Cells"]
+mouse_filter = 2
+layout_mode = 2
+size_flags_vertical = 3
+texture = ExtResource("2_dim")
+expand_mode = 1
+
+[node name="Cell01" type="TextureRect" parent="Cells"]
+mouse_filter = 2
+layout_mode = 2
+size_flags_vertical = 3
+texture = ExtResource("2_dim")
+expand_mode = 1
+
+[node name="Cell02" type="TextureRect" parent="Cells"]
+mouse_filter = 2
+layout_mode = 2
+size_flags_vertical = 3
+texture = ExtResource("2_dim")
+expand_mode = 1
+
+[node name="Cell03" type="TextureRect" parent="Cells"]
+mouse_filter = 2
+layout_mode = 2
+size_flags_vertical = 3
+texture = ExtResource("2_dim")
+expand_mode = 1
+
+[node name="Cell04" type="TextureRect" parent="Cells"]
+mouse_filter = 2
+layout_mode = 2
+size_flags_vertical = 3
+texture = ExtResource("2_dim")
+expand_mode = 1
+
+[node name="Cell05" type="TextureRect" parent="Cells"]
+mouse_filter = 2
+layout_mode = 2
+size_flags_vertical = 3
+texture = ExtResource("2_dim")
+expand_mode = 1
+
+[node name="Cell06" type="TextureRect" parent="Cells"]
+mouse_filter = 2
+layout_mode = 2
+size_flags_vertical = 3
+texture = ExtResource("2_dim")
+expand_mode = 1
+
+[node name="Cell07" type="TextureRect" parent="Cells"]
+mouse_filter = 2
+layout_mode = 2
+size_flags_vertical = 3
+texture = ExtResource("2_dim")
+expand_mode = 1
+
+[node name="Cell08" type="TextureRect" parent="Cells"]
+mouse_filter = 2
+layout_mode = 2
+size_flags_vertical = 3
+texture = ExtResource("2_dim")
+expand_mode = 1
+
+[node name="Cell09" type="TextureRect" parent="Cells"]
+mouse_filter = 2
+layout_mode = 2
+size_flags_vertical = 3
+texture = ExtResource("2_dim")
+expand_mode = 1
+
+[node name="Cell10" type="TextureRect" parent="Cells"]
+mouse_filter = 2
+layout_mode = 2
+size_flags_vertical = 3
+texture = ExtResource("2_dim")
+expand_mode = 1
+
+[node name="Cell11" type="TextureRect" parent="Cells"]
+mouse_filter = 2
+layout_mode = 2
+size_flags_vertical = 3
+texture = ExtResource("2_dim")
+expand_mode = 1
+
+[node name="Caption" type="Label" parent="."]
+unique_name_in_owner = true
+mouse_filter = 2
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+horizontal_alignment = 1

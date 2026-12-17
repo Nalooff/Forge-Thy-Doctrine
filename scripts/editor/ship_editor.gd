@@ -992,10 +992,12 @@ func _rebuild() -> void:
 	var rings: Array = bp["rings"]
 	hull_mi.mesh = ShipData.build_hull_mesh(rings)
 	var c := ShipData.col(bp["color"])
-	hull_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	c.a = 1.0 if step == "Cosmetics" else (0.7 if step == "Hull" else 0.28)
-	if view_mode == 1:
-		c.a = minf(c.a, 0.2)
+	# Full is a SOLID hull: opaque, only the outside (back faces culled, depth written), like in the game.
+	# The steps that work inside the hull (Modules, Links, Interior) see it through, and so does X-ray.
+	var inside_step := step == "Modules" or step == "Links" or step == "Interior"
+	var solid := view_mode == 0 and not inside_step
+	hull_mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED if solid else BaseMaterial3D.TRANSPARENCY_ALPHA
+	c.a = 1.0 if solid else (0.2 if view_mode == 1 else 0.28)
 	hull_mat.albedo_color = c
 	hull_mi.visible = view_mode != 2
 	stats = ShipData.compute_stats(bp)

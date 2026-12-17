@@ -336,6 +336,9 @@ static func ring_vertex(r: Dictionary, i: int) -> Vector3:
 
 ## Triangles of the closed hull skin (sides + two fan caps). Winding is fixed so the skin is
 ## front-facing for Godot (clockwise seen from outside).
+## Order matters (the Panel 1 model slices this list): all the side quads, then the nose cap, then the tail cap.
+## The two caps look in opposite directions (nose -Z, tail +Z), so one of them has to be wound the other way round:
+## with the same winding on both, the nose was inside out and, with back-face culling, see-through.
 static func hull_triangles(rings: Array) -> Array:
 	var tris: Array = []
 	var n := rings.size()
@@ -353,7 +356,12 @@ static func hull_triangles(rings: Array) -> Array:
 	for end in [0, n - 1]:
 		var c := ring_center(rings[end])
 		for p in RING_PTS:
-			tris.append([c, ring_vertex(rings[end], p), ring_vertex(rings[end], (p + 1) % RING_PTS)])
+			var v0 := ring_vertex(rings[end], p)
+			var v1 := ring_vertex(rings[end], (p + 1) % RING_PTS)
+			if end == 0:
+				tris.append([c, v1, v0])
+			else:
+				tris.append([c, v0, v1])
 	var vol := 0.0
 	for t in tris:
 		vol += (t[0] as Vector3).dot((t[1] as Vector3).cross(t[2])) / 6.0

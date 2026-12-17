@@ -64,17 +64,17 @@ func _initialize() -> void:
 	ar.assign_weapons(null, "main")
 	check(ar.player.barrel_aim_target(barrel) == a, "back to the locked target")
 	# HUD list
-	ar.hud.set_mode("Combat")
-	ar.hud._on_category("Turrets")   # the turret list lives in the Turrets tab of the Combat panel
+	ar.hud.sub.set_mode("Combat")
+	ar.hud.flyout.on_category("Turrets")   # the turret list lives in the Turrets tab of the Combat panel
 	await process_frame
-	check(ar.hud.weapon_list != null and ar.hud.weapon_list.item_count == units.size(), "Combat > Turrets lists the turrets")
+	check(ar.hud.flyout.weapon_list != null and ar.hud.flyout.weapon_list.item_count == units.size(), "Combat > Turrets lists the turrets")
 	ar.select_weapons("all")
-	check(ar.hud.weapon_list.is_selected(0), "the list shows the selection")
+	check(ar.hud.flyout.weapon_list.is_selected(0), "the list shows the selection")
 	# pick a ship in the 3D view
 	ar.set_map_mode(true)
 	for i in 6:
 		await process_frame
-	ar.hud.sub_open = true
+	ar.hud.sub.open = true
 	ar.tuner.begin("wpick")
 	var sp: Vector2 = ar.rig.cam.unproject_position(b.global_position)
 	var m := InputEventMouseMotion.new()
@@ -86,6 +86,6 @@ func _initialize() -> void:
 	c.pressed = true
 	ar.tuner.handle(c)
 	check(not ar.tuner.active and ar.weapon_units()[0]["tmode"] == "ship" and ar.weapon_units()[0]["tgt"] == b, "Pick a ship: clicking assigns the selected turrets")
-	check(not ("Tactical Map" in ar.hud.MODES), "Tactical Map mode removed from the console")
+	check(not ("Tactical Map" in ar.hud.get_node("%ModeGrid").get_children().map(func(b): return String(b.get_meta("mode")))), "Tactical Map mode removed from the console")
 	print("FAILS: ", fails)
 	quit(fails)

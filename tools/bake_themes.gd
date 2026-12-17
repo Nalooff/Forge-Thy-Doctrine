@@ -56,7 +56,48 @@ static func hud_theme() -> Theme:
 	fill.bg_color = Hud.ORANGE
 	t.set_stylebox("background", "ProgressBar", bg)
 	t.set_stylebox("fill", "ProgressBar", fill)
+	_console_types(t)
 	return t
+
+
+## The console chrome: textures of assets/ui/hud/ (made by tools/make_hud_textures.py) as 9-slice boxes.
+static func _console_types(t: Theme) -> void:
+	t.set_type_variation("ConsolePlate", "Panel")
+	t.set_stylebox("panel", "ConsolePlate", _slice("console_plate", [14, 31, 14, 18], [0, 0, 0, 0]))
+	t.set_type_variation("ConsoleScreen", "PanelContainer")
+	t.set_stylebox("panel", "ConsoleScreen", _slice("console_screen", [10, 10, 10, 10], [6, 4, 6, 4]))
+	t.set_type_variation("ConsoleTab", "Button")
+	for st in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
+		var tex := "tab_normal"
+		if st == "hover":
+			tex = "tab_hover"
+		elif st in ["pressed", "hover_pressed"]:
+			tex = "tab_active"
+		if st == "focus":
+			t.set_stylebox(st, "ConsoleTab", StyleBoxEmpty.new())
+		else:
+			t.set_stylebox(st, "ConsoleTab", _slice(tex, [7, 2, 7, 2], [6, 3, 6, 3]))
+	t.set_color("font_pressed_color", "ConsoleTab", Color(0.06, 0.02, 0.01))
+	t.set_color("font_hover_pressed_color", "ConsoleTab", Color(0.06, 0.02, 0.01))
+	t.set_font_size("font_size", "ConsoleTab", 12)
+	t.set_type_variation("ConsoleTitle", "Label")
+	t.set_font("font", "ConsoleTitle", UiStyle.display_font())
+	t.set_constant("outline_size", "ConsoleTitle", 3)
+
+
+## margins = [left, top, right, bottom] of the 9-slice, content = the inner padding.
+static func _slice(tex_name: String, margins: Array, content: Array) -> StyleBoxTexture:
+	var sb := StyleBoxTexture.new()
+	sb.texture = load("res://assets/ui/hud/%s.png" % tex_name)
+	sb.texture_margin_left = margins[0]
+	sb.texture_margin_top = margins[1]
+	sb.texture_margin_right = margins[2]
+	sb.texture_margin_bottom = margins[3]
+	sb.content_margin_left = content[0]
+	sb.content_margin_top = content[1]
+	sb.content_margin_right = content[2]
+	sb.content_margin_bottom = content[3]
+	return sb
 
 
 static func _toggle_icon(on: bool) -> ImageTexture:

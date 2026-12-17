@@ -59,7 +59,7 @@ func _initialize() -> void:
 	for i in 20:
 		await process_frame
 	var hud = ar.hud
-	var pv = hud.preview
+	var pv = hud.status.preview
 	pv._toggle_expand()
 	pv.set_view(2)
 	pv.set_layer(99)
@@ -73,7 +73,7 @@ func _initialize() -> void:
 	for i in 6:
 		await process_frame
 	var img := get_root().get_viewport().get_texture().get_image()
-	var r: Rect2 = hud.p1.get_global_rect().grow(6.0)
+	var r: Rect2 = hud.status.panel.get_global_rect().grow(6.0)
 	img.get_region(Rect2i(Vector2i(maxf(r.position.x, 0), maxf(r.position.y, 0)), Vector2i(minf(r.size.x, img.get_width()), minf(r.size.y, img.get_height())))).save_png(a[0] + "/net_panel1.png")
 	print("saved")
 	quit()

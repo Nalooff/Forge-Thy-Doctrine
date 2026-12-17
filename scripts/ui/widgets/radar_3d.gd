@@ -11,6 +11,7 @@ var hud: Hud
 @onready var stalks_mi: MeshInstance3D = %Stalks
 @onready var blips: Node3D = %Blips
 @onready var blip_shadows: Node3D = %BlipShadows
+@onready var range_label: Label = %RangeLabel
 var yaw := 0.0
 var pitch := -0.8
 var dist := 2.55
@@ -111,15 +112,16 @@ func _process(_delta: float) -> void:
 	for i in range(used, pool.size()):
 		(pool[i] as MeshInstance3D).visible = false
 		(shadows[i] as MeshInstance3D).visible = false
-	queue_redraw()
+	_update_range_text()
 
-func _draw() -> void:
+## The two captions are Labels in radar_3d.tscn; only the range text changes.
+func _update_range_text() -> void:
 	if hud == null or hud.ship == null:
+		range_label.text = ""
 		return
 	var rng := minf(hud.radar_zoom, hud.ship.radar_range())
-	var txt := "%d m%s" % [int(rng), "" if hud.ship.radar_range() > 1000.0 else "  DEGRADED"]
-	Hud.outlined(self, txt, Vector2(0, size.y - 8), 12, Hud.AMBER, size.x, HORIZONTAL_ALIGNMENT_CENTER)
-	Hud.outlined(self, "drag: rotate  wheel: range", Vector2(0, 15), 11, Hud.ORANGE_DIM, size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	range_label.text = "%d m%s" % [int(rng), "" if hud.ship.radar_range() > 1000.0 else "  DEGRADED"]
+
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:

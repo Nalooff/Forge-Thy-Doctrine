@@ -1,8 +1,9 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/editor/ship_editor.gd" id="1_editor"]
 [ext_resource type="Theme" path="res://assets/ui/editor_theme.tres" id="2_theme"]
 [ext_resource type="Script" path="res://scripts/editor/timeline.gd" id="3_timeline"]
+[ext_resource type="Shader" path="res://assets/shaders/editor_lines.gdshader" id="4_lines"]
 
 [sub_resource type="Environment" id="Environment_editor"]
 background_mode = 1
@@ -14,13 +15,11 @@ ambient_light_energy = 0.7
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hull"]
 metallic = 0.4
 roughness = 0.5
-cull_mode = 2
 
 [sub_resource type="ImmediateMesh" id="ImmediateMesh_guides"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_guides"]
-shading_mode = 0
-vertex_color_use_as_albedo = true
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_guides"]
+shader = ExtResource("4_lines")
 
 [node name="ShipEditor" type="Node3D"]
 script = ExtResource("1_editor")
@@ -49,7 +48,7 @@ unique_name_in_owner = true
 
 [node name="Guides" type="MeshInstance3D" parent="."]
 unique_name_in_owner = true
-material_override = SubResource("StandardMaterial3D_guides")
+material_override = SubResource("ShaderMaterial_guides")
 mesh = SubResource("ImmediateMesh_guides")
 
 [node name="FileDialog" type="FileDialog" parent="."]

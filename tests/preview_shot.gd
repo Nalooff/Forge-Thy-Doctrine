@@ -13,7 +13,7 @@ func _initialize() -> void:
 	for i in 20:
 		await process_frame
 	var hud = ar.hud
-	var pv = hud.preview
+	var pv = hud.status.preview
 	var shots := [
 		["basic", 0, false, {"kind": "mod", "type": "generator"}],
 		["onion", 2, false, {"layer": 99, "cor": true}],
@@ -22,8 +22,8 @@ func _initialize() -> void:
 	]
 	var cur_big := false
 	for sh in shots:
-		hud.p1.tab_active = sh[1]
-		hud.p1.queue_redraw()
+		hud.status.panel.tab_active = sh[1]
+		hud.status.panel.queue_redraw()
 		if sh[2] != cur_big:
 			pv._toggle_expand()
 			cur_big = sh[2]
@@ -65,7 +65,7 @@ func _initialize() -> void:
 		for i in 3:
 			await process_frame
 		var img := get_root().get_viewport().get_texture().get_image()
-		var r: Rect2 = hud.p1.get_global_rect().grow(6.0)
+		var r: Rect2 = hud.status.panel.get_global_rect().grow(6.0)
 		var crop := img.get_region(Rect2i(Vector2i(maxf(r.position.x, 0), maxf(r.position.y, 0)), Vector2i(minf(r.size.x, img.get_width()), minf(r.size.y, img.get_height()))))
 		crop.save_png("%s/%s.png" % [out, sh[0]])
 		print("saved ", sh[0], " ", crop.get_size())
